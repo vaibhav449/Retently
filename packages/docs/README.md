@@ -58,11 +58,13 @@ The worker consumes ingest jobs, but nothing publishes them yet. Their results r
 
 ## Reading order
 
-| Document                                                  | Role                                                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [Build plan](build-plan.md)                               | Active architecture and phased implementation plan; its target layout includes packages that do not exist yet |
-| [Task distribution](task-distribution.md)                 | Team ownership and remaining implementation tasks                                                             |
-| [MVP specification](mvp-spec-v0.2.md)                     | Product scope and revision-engine requirements; the build plan supersedes its older architecture and schedule |
-| [Original product specification](study-workspace-spec.md) | Earlier product rationale and planning context                                                                |
-| [Revision engine explained](revision-engine-explained.md) | Explanation of the planned scheduling and confidence logic                                                    |
-| [Competitor analysis](competitor-analysis.md)             | Research context; competitor claims retain their original verification notes                                  |
+| Document                                                  | Role                                                                                                                                                                          |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Build plan](build-plan.md)                               | Active architecture and phased implementation plan; its target layout includes packages that do not exist yet                                                                 |
+| [Task distribution](task-distribution.md)                 | Team ownership and remaining implementation tasks                                                                                                                             |
+| [MVP specification](mvp-spec-v0.2.md)                     | Product scope and revision-engine requirements; the build plan supersedes its older architecture and schedule                                                                 |
+| [Original product specification](study-workspace-spec.md) | Earlier product rationale and planning context                                                                                                                                |
+| [Revision engine explained](revision-engine-explained.md) | Explanation of the planned scheduling and confidence logic                                                                                                                    |
+| [Revision engine spec](revision-engine/README.md)         | Implementation spec of the engine: data model, scheduler, queue, exam mode, analytics, evaluation, decisions; the "06-queue-ranker.md §8" style references in code point here |
+| [Feature requirements and plans](features/README.md)      | The brief and implementation plan behind each engine feature, kept as design records                                                                                          |
+| [Competitor analysis](competitor-analysis.md)             | Research context; competitor claims retain their original verification notes                                                                                                  |

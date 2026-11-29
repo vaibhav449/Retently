@@ -1,6 +1,6 @@
 # eval
 
-Evaluation of the revision engine (`docs/revision-engine/09-evaluation.md`). Owner: Vaibhav.
+Evaluation of the revision engine ([09-evaluation.md](../packages/docs/revision-engine/09-evaluation.md)). Owner: Vaibhav.
 
 | Folder                                | What                                                                   |
 | ------------------------------------- | ---------------------------------------------------------------------- |

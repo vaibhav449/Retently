@@ -3,8 +3,9 @@ import { DEFAULT_QUEUE, DEFAULT_TIME_ZONE } from "@repo/revision";
 
 /**
  * Every constant of the synthetic-student generator. "§5.2" is 09-evaluation.md §5.2, the
- * student model; "REQ" is docs/synthetic-students/REQUIREMENTS.md; "SS-n" are the generator's own
- * choices where the spec is silent, listed in eval/README.md. Nothing below is buried in logic.
+ * student model; "REQ" is packages/docs/features/synthetic-students/REQUIREMENTS.md; "SS-n" are
+ * the generator's own choices where the spec is silent, listed in eval/README.md. Nothing below
+ * is buried in logic.
  */
 
 /** Which hidden forgetting model a student has (§5.2 "Truth families"). */
