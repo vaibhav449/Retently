@@ -131,29 +131,29 @@ Planned: add CODEOWNERS mirroring this table; the repository does not include th
 
 ### Phase 0 — Foundation (~1 week)
 
-**Current status (2026-10-18):** the npm workspace, app skeletons, shared configuration, Prisma setup, local infrastructure configuration, and CI/deploy configuration exist. Authentication, application tables, job consumers, collaboration, and study features are not implemented. Checked tasks below refer to repository configuration; staging setup and deployment still need verification.
+**Current status:** see [status.md](status.md) (2026-12-01). The checkboxes below were brought up to date from the code on that day; staging setup and deployment are still unverified.
 
 **Anurag**
 
 - [x] Monorepo: npm workspaces + Turborepo, shared strict TypeScript presets in `packages/typescript-config`, ESLint, Prettier, and Vitest with passing contract, realtime, and worker tests
 - [x] `.gitignore` (including `.env`) and a committed `.env.example`
-- [ ] `apps/web`: Next.js with App Router, TypeScript and Tailwind, then run `shadcn/ui` init
+- [x] `apps/web`: Next.js with App Router, TypeScript and Tailwind, then run `shadcn/ui` init
 - [x] GitHub Actions configuration: `npm ci`, formatting, typecheck, lint, tests, build, and migration checks on every PR
 - [ ] Staging deploy for `web`; `main` deploys itself
-- [ ] Better Auth: email + password with the Prisma adapter, plus `dob` and `parent_consent_at` fields. Signup asks for date of birth and applies the §11.3 decision. Logged-out visitors are redirected to login.
-- [ ] `/api/realtime-token` issues a short-lived signed token, plus a `verifyRealtimeToken()` helper that both sockets use
+- [x] Better Auth: email + password with the Prisma adapter, plus `dob` and `parent_consent_at` fields. Signup asks for date of birth and applies the §11.3 decision. Logged-out visitors are redirected to login.
+- [x] `/api/realtime-token` issues a short-lived signed token, plus a `verifyRealtimeToken()` helper that both sockets use
 
 **Vaibhav**
 
 - [x] `docker-compose.yml`: Postgres from a pgvector image, and RabbitMQ with the management UI
 - [x] `packages/db`: Prisma ORM 7 + Prisma Migrate and `npm run db:migrate`. The first migration runs `CREATE EXTENSION IF NOT EXISTS vector`. The schema is `packages/db/prisma/schema.prisma`; `npm install` generates the client. Application models and seed data are still planned.
 - [ ] Staging Postgres (confirm pgvector works there) and staging RabbitMQ; migrations run on deploy
-- [ ] `apps/realtime` skeleton: an `/events` socket that verifies the token and echoes a message, deployed to staging
-- [ ] `packages/scheduler`: the `Scheduler` interface and types (v0.2 §7.3)
+- [x] `apps/realtime` skeleton: an `/events` socket that verifies the token and echoes a message. _The socket is built, and goes well beyond an echo; nothing is deployed to a staging VM yet._
+- [x] `packages/scheduler`: the `Scheduler` interface and types (v0.2 §7.3)
 
 **Together**
 
-- [ ] Contract in code: the Phase 1 tables in `packages/db`, plus Zod shapes and fixtures in `packages/contracts` for `Item`, `Citation`, the review endpoints and the WebSocket envelope
+- [x] Contract in code: the Phase 1 tables in `packages/db`, plus Zod shapes and fixtures in `packages/contracts` for `Item`, `Citation`, the review endpoints and the WebSocket envelope
 - [ ] CODEOWNERS from §3. You both approve the contract PR.
 
 **Exit:** `npm run infra:up`, `npm run db:migrate`, then `npm run dev` runs everything on both laptops. Signup and login work on staging. A browser on staging opens an authenticated WebSocket to `realtime`.
@@ -162,38 +162,38 @@ Planned: add CODEOWNERS mirroring this table; the repository does not include th
 
 **Anurag** — note → questions
 
-- [ ] Documents: list, create, rename, delete, with ownership checked on the server
-- [ ] TipTap editor (StarterKit). Debounced autosave writes `content_json` and `content_md` and bumps `version`. `content_json` is temporary until Yjs arrives in Phase 2.
-- [ ] `packages/llm`:
+- [x] Documents: list, create, rename, delete, with ownership checked on the server
+- [x] TipTap editor (StarterKit). Debounced autosave writes `content_json` and `content_md` and bumps `version`. `content_json` is temporary until Yjs arrives in Phase 2.
+- [x] `packages/llm`:
   - Vercel AI SDK with the chosen provider
   - `llm_usage` logging, using a small per-model price table
   - per-user daily budget checked before each call
   - tests
-- [ ] `packages/ingest` v1:
+- [x] `packages/ingest` v1:
   - chunker that splits on headings and paragraphs, gives each chunk a `content_hash`, and skips chunks too short for a fair question
   - MCQs via structured output, with options shuffled before storing
   - skips chunks that already have items
   - caps the number of chunks per run, and stops cleanly when the budget runs out
-- [ ] Tests: chunker snapshots on 2–3 fixture notes; running generation twice creates no new items
-- [ ] "Generate questions" button: flushes any pending autosave, calls `ingestSource()` directly and shows how many questions were made. Autosave never triggers generation.
+- [x] Tests: chunker snapshots on 2–3 fixture notes; running generation twice creates no new items
+- [x] "Generate questions" button: flushes any pending autosave, calls `ingestSource()` directly and shows how many questions were made. Autosave never triggers generation.
 
 **Vaibhav** — question → logged review
 
-- [ ] `card_state` table, and a placeholder scheduler where everything is due tomorrow (`version: 'placeholder-v0'`)
-- [ ] `packages/revision` — `recordReview()`:
+- [x] `card_state` table, and a placeholder scheduler where everything is due tomorrow (`version: 'placeholder-v0'`)
+- [x] `packages/revision` — `recordReview()`:
   - grades correctness
   - maps confidence × correctness to a grade (v0.2 §7.4; _Sure_ + correct → _Good_ until Phase 3 adds fast/slow)
   - runs `scheduler.next()`
   - writes `card_state` and `review_log` in **one transaction**, with `context = 'solo'`
-- [ ] `canAccessSource()`, owner-only for now
-- [ ] `GET /api/review/next` sends **no correct answer** in the payload. `POST /api/review/answer` returns whether the answer was right, the correct answer and the citation.
-- [ ] Review screen:
+- [x] `canAccessSource()`, owner-only for now
+- [x] `GET /api/review/next` sends **no correct answer** in the payload. `POST /api/review/answer` returns whether the answer was right, the correct answer and the citation.
+- [x] Review screen:
   - flow: question → _Sure / Think so / No idea_ → pick an option → reveal
   - `latency_ms` measured from question shown to answer submitted
   - a "nothing due" state
   - decide whether options appear before or after the confidence pick, and keep that fixed
-- [ ] Tests: every row of the grade-mapping table; a failed `review_log` insert leaves `card_state` unchanged
-- [ ] Start FSRS (`ts-fsrs`) and SM-2 behind the scheduler interface. Keep them pure; they don't get wired in yet.
+- [x] Tests: every row of the grade-mapping table; a failed `review_log` insert leaves `card_state` unchanged
+- [x] Start FSRS (`ts-fsrs`) and SM-2 behind the scheduler interface. Keep them pure; they don't get wired in yet.
 
 **Wire-up:** Vaibhav builds on fixture items until Anurag's generation lands. You connect the two in the last days of the phase.
 
@@ -223,7 +223,7 @@ Planned: add CODEOWNERS mirroring this table; the repository does not include th
   - Only new chunks get `items.generate` jobs.
   - A redelivered message never creates duplicates.
 - [x] The worker publishes `ingest.completed` / `ingest.failed`, and `realtime` forwards them to the user's socket. Ship the `subscribe(type, handler)` client helper. _The note page is its first user._
-- [ ] Finish FSRS and SM-2 with property tests, then swap FSRS in for the placeholder inside `recordReview()`
+- [x] Finish FSRS and SM-2 with property tests, then swap FSRS in for the placeholder inside `recordReview()`
 
 **Exit:**
 
@@ -250,7 +250,7 @@ Planned: add CODEOWNERS mirroring this table; the repository does not include th
   - exam term and the exam-due pool in the daily queue
   - the forecast: required and recommended reviews a day, and a status sentence
 - [ ] Review screens for MCQ, cloze and short answer, with the citation after reveal
-- [ ] Daily session view (budget, progress)
+- [x] Daily session view (budget, progress)
 - [x] Exam setup screen (date, notes, target), the exams list and the forecast view
 - [ ] Short-answer path: call Anurag's `gradeShortAnswer()`. If it's slower than about 2 seconds, move it to the worker and return the result over `/events`.
 - [x] Synthetic-student generator: simulated users with known forgetting parameters, run through `recordReview()` with an injected clock, loaded by `npm run db:seed` (`eval/synth`)
