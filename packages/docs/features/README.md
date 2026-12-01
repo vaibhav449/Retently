@@ -14,4 +14,6 @@ These files began as local notes in a gitignored `docs/` folder and were moved h
 | [Analytics endpoints and the calibration-curve panel](analytics/REQUIREMENTS.md)                             | brief       | Next; not started               |
 | [Peer matching and chat](peer-matching/implementation.md)                                                    | proposal    | Proposal; after the core engine |
 
+Some folders also keep the pull-request descriptions written for these features (`PR.md`, `PR_DESCRIPTION.md`), and [revision-contracts/PR.md](revision-contracts/PR.md) holds the proposal for the shared database and contract changes behind the review API. [vs1-misconception-latency/EXECUTION_PROMPT.md](vs1-misconception-latency/EXECUTION_PROMPT.md) is the self-contained prompt that VS1 was built from.
+
 The engine-wide specification these plans build on is in [revision-engine/](../revision-engine/README.md).
