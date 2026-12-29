@@ -1,5 +1,7 @@
 # Project status and remaining work
 
+> **Superseded order of work:** from 2026-12-03, what comes next and who builds it is in [master-plan.md](master-plan.md). Sections 1 and 2 below remain a record of what was built on 2026-12-01.
+
 As of 2026-12-01, from the code on `master` (`c6cb1e5`). [task-distribution.md](task-distribution.md) is the plan; this page says where we are against it and who does what next.
 
 ## 1. What is built

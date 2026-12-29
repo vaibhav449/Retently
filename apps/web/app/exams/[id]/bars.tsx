@@ -1,14 +1,11 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Plain CSS bar charts for the forecast (plan ER5.2; no chart library). Colours are the validated
- * categorical slots 1 and 2 (blue, orange) in their light and dark steps; text stays in text
- * tokens. Each bar has a native tooltip, and each chart a table view for screen readers and for
- * reading exact numbers.
+ * The charts use themed colors, with tooltips and tables for exact values.
  */
 const SERIES = {
-  now: "bg-[#2a78d6] dark:bg-[#3987e5]",
-  plan: "bg-[#eb6834] dark:bg-[#d95926]",
+  now: "bg-fading",
+  plan: "bg-solid",
 } as const;
 
 const BUCKET_LABELS = Array.from({ length: 10 }, (_, i) => `${i * 10}–${(i + 1) * 10}%`);
@@ -119,7 +116,7 @@ export function DailyPlanBars({
         {total} reviews over {perDay.length} {perDay.length === 1 ? "day" : "days"}; at most {peak}{" "}
         in a day.
       </p>
-      <ol aria-label="Reviews per day" className="flex h-28 items-end gap-[2px] border-b">
+      <ol aria-label="Reviews per day" className="flex h-36 items-end gap-[2px] border-b">
         {perDay.map((count, i) => (
           <li
             key={dayLabels[i] ?? i}

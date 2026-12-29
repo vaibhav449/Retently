@@ -44,8 +44,8 @@ test("a confident correct answer is recorded with its confidence and latency", a
 
   await expect(page.getByRole("heading", { name: mcq.prompt })).toBeVisible();
   const right = page.getByRole("button", { name: mcq.right });
-  // D-14: the options are on screen from the start but locked until a confidence is picked.
-  await expect(right).toBeDisabled();
+  // The answer options stay hidden until confidence is picked.
+  await expect(right).toHaveCount(0);
   // Thinking time, which the recorded latency must include.
   await page.waitForTimeout(1_500);
   await page.getByRole("button", { name: "Sure" }).click();
@@ -87,7 +87,7 @@ test("a confident wrong answer shows what the notes say and is recorded as a mis
   await page.getByRole("button", { name: "Sure" }).click();
   await page.getByRole("button", { name: mcq.wrong }).click();
 
-  await expect(page.getByText("Not quite", { exact: true })).toBeVisible();
+  await expect(page.getByText("Misconception", { exact: true })).toBeVisible();
   await expect(
     page.getByText(`You were sure it was “${mcq.wrong}”, but the answer is “${mcq.right}”.`),
   ).toBeVisible();
@@ -95,6 +95,18 @@ test("a confident wrong answer shows what the notes say and is recorded as a mis
 
   const log = await db.reviewLog.findFirstOrThrow({ where: { userId: studentId } });
   expect(log).toMatchObject({ confidence: "sure", correct: false, grade: 1 });
+
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/progress");
+  await expect(page.getByRole("heading", { name: "Topic mastery" })).toBeVisible();
+  await expect(page.getByText("0% correct · 1 answer")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole("link", { name: "Open misconceptions" }).click();
+  await expect(page).toHaveURL(/#misconceptions$/);
+  const misconceptions = page.getByRole("region", { name: "Misconceptions" });
+  await expect(misconceptions.getByRole("heading", { name: mcq.prompt })).toBeVisible();
+  await misconceptions.getByText("Show correct answer").click();
+  await expect(misconceptions.getByText(mcq.right, { exact: true })).toBeVisible();
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -117,7 +129,7 @@ test("a confident wrong answer comes back at the start of the next local day", a
 
   await page.getByRole("button", { name: "Sure" }).click();
   await page.getByRole("button", { name: mcq.wrong }).click();
-  await expect(page.getByText("Not quite", { exact: true })).toBeVisible();
+  await expect(page.getByText("Misconception", { exact: true })).toBeVisible();
   // FSRS alone could say more days; the override brings it back tomorrow.
   await expect(page.getByText(/^Next review tomorrow/)).toBeVisible();
 

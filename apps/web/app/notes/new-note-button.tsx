@@ -30,7 +30,12 @@ export function NewNoteButton() {
 
   return (
     <div className="flex items-center gap-3">
-      <Button onClick={create} disabled={state === "creating"}>
+      <Button
+        size="lg"
+        onClick={create}
+        disabled={state === "creating"}
+        className="bg-notes text-white shadow-[0_10px_24px_-12px_var(--notes)] hover:bg-notes/90 dark:text-[#0b0d17]"
+      >
         <Plus />
         {state === "creating" ? "Creating…" : "New note"}
       </Button>

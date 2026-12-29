@@ -1,9 +1,9 @@
 import type { Exam } from "@repo/contracts";
 import { ExamError, getExam } from "@repo/revision";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink, Loading, PageHeader, PageShell } from "@/components/page";
 import { pageExamDeps } from "@/lib/exams";
 import { requireUser } from "@/lib/session";
 import { ExamForm } from "../../exam-form";
@@ -13,18 +13,13 @@ export const metadata: Metadata = { title: "Edit exam · Retently" };
 
 export default function EditExamPage({ params }: PageProps<"/exams/[id]/edit">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
-      <Link
-        href="/exams"
-        className="text-muted-foreground self-start text-sm underline underline-offset-4"
-      >
-        All exams
-      </Link>
-      <h1 className="text-3xl font-semibold tracking-tight">Edit exam</h1>
-      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading your exam…</p>}>
+    <PageShell>
+      <BackLink href="/exams">All exams</BackLink>
+      <PageHeader section="exams" title="Edit exam" />
+      <Suspense fallback={<Loading>Loading your exam…</Loading>}>
         <EditExam params={params} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 

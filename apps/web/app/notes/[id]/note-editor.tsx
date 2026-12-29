@@ -1,5 +1,6 @@
 "use client";
 
+import { DOCUMENT_MARKDOWN_MAX } from "@repo/contracts";
 import UniqueID from "@tiptap/extension-unique-id";
 import { Markdown } from "@tiptap/markdown";
 import {
@@ -10,8 +11,17 @@ import {
   useEditorState,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Heading2, Heading3, Italic, List, ListOrdered, type LucideIcon } from "lucide-react";
-import { useEffect } from "react";
+import {
+  Bold,
+  Heading2,
+  Heading3,
+  Italic,
+  List,
+  ListOrdered,
+  type LucideIcon,
+  Upload,
+} from "lucide-react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GenerateQuestions } from "./generate-questions";
@@ -50,6 +60,11 @@ export function NoteEditor({
 }: NoteEditorProps) {
   const autosave = useAutosave(documentId, initialVersion);
   const { schedule, flush } = autosave;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [importStatus, setImportStatus] = useState<{ error: boolean; message: string } | null>(
+    null,
+  );
 
   const editor = useEditor({
     extensions: [StarterKit, Markdown, UniqueID.configure({ types: BLOCK_TYPES })],
@@ -60,8 +75,7 @@ export function NoteEditor({
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: {
-        class:
-          "tiptap min-h-80 rounded-lg border px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        class: "tiptap min-h-96 px-5 py-7 text-base leading-8 outline-none sm:px-9",
         "aria-label": "Note",
       },
     },
@@ -77,43 +91,128 @@ export function NoteEditor({
     if (editor && locked) editor.setEditable(false);
   }, [editor, locked]);
 
+  async function importNote(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !editor || !editor.isEditable || importing) return;
+    setImportStatus(null);
+    setImporting(true);
+
+    try {
+      const markdown = /\.(md|markdown)$/i.test(file.name);
+      if (!markdown && !/\.txt$/i.test(file.name))
+        throw new Error("Choose a text or Markdown file.");
+      if (file.size > DOCUMENT_MARKDOWN_MAX * 4)
+        throw new Error("This file is too large for one note.");
+      const content = (await file.text()).trim();
+      if (!editor.isEditable || editor.isDestroyed) return;
+      if (!content) throw new Error("This file is empty.");
+      if (content.length > DOCUMENT_MARKDOWN_MAX)
+        throw new Error("This file is too large for one note.");
+
+      const blocks = markdown
+        ? editor.markdown?.parse(content).content
+        : content.split(/\r?\n/).map((line) => ({
+            type: "paragraph",
+            ...(line ? { content: [{ type: "text", text: line }] } : {}),
+          }));
+      if (!blocks?.length) throw new Error("This file has no readable content.");
+      const doc = {
+        type: "doc",
+        content: editor.isEmpty ? blocks : [...(editor.getJSON().content ?? []), ...blocks],
+      };
+      if ((editor.markdown?.serialize(doc).length ?? content.length) > DOCUMENT_MARKDOWN_MAX) {
+        throw new Error("The combined note is too long. Import this file into a new note.");
+      }
+      const inserted = editor.isEmpty
+        ? editor.commands.setContent(doc)
+        : editor.commands.insertContentAt(editor.state.doc.content.size, blocks);
+      if (!inserted) throw new Error("Couldn?t add the file to your note.");
+      setImportStatus({ error: false, message: `Added ${file.name}.` });
+    } catch (error) {
+      setImportStatus({
+        error: true,
+        message: error instanceof Error ? error.message : "Couldn?t open this file.",
+      });
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-4">
-        {editor ? <Toolbar editor={editor} disabled={locked} /> : <div className="h-8" />}
-        <p
-          aria-live="polite"
-          className={cn(
-            "shrink-0 text-xs",
-            autosave.status === "saved" ||
-              autosave.status === "saving" ||
-              autosave.status === "unsaved"
-              ? "text-muted-foreground"
-              : "text-destructive",
-          )}
-        >
-          {STATUS_TEXT[autosave.status]}
-        </p>
+    <div className="flex flex-col gap-4">
+      <div className="bg-card focus-within:border-ring/60 focus-within:ring-ring/20 overflow-hidden rounded-xl border shadow-xs transition-shadow focus-within:ring-3">
+        <div className="bg-muted/45 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2">
+          {editor ? <Toolbar editor={editor} disabled={locked} /> : <div className="h-8" />}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".txt,.md,.markdown"
+              className="hidden"
+              onChange={(event) => void importNote(event)}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!editor || locked || importing}
+              onClick={() => fileInput.current?.click()}
+              title="Append a text or Markdown file"
+            >
+              <Upload aria-hidden /> {importing ? "Importing?" : "Import file"}
+            </Button>
+            <p
+              aria-live="polite"
+              className={cn(
+                "shrink-0 pr-2 text-xs",
+                autosave.status === "saved" ||
+                  autosave.status === "saving" ||
+                  autosave.status === "unsaved"
+                  ? "text-muted-foreground"
+                  : "text-destructive",
+              )}
+            >
+              {STATUS_TEXT[autosave.status]}
+            </p>
+          </div>
+        </div>
+        {importStatus && (
+          <p
+            role={importStatus.error ? "alert" : "status"}
+            className={cn(
+              "border-b px-5 py-2 text-sm",
+              importStatus.error ? "text-destructive" : "text-solid",
+            )}
+          >
+            {importStatus.message}
+          </p>
+        )}
+        {locked && (
+          <div
+            role="alert"
+            className="bg-destructive/5 flex items-center justify-between gap-4 border-b p-3 text-sm"
+          >
+            <span>Your latest edits here were not saved. Reload to get the saved note.</span>
+            <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+              Reload
+            </Button>
+          </div>
+        )}
+        {editor ? (
+          <EditorContent editor={editor} />
+        ) : (
+          <div className="text-muted-foreground min-h-96 px-5 py-4 text-sm">
+            Loading the editor…
+          </div>
+        )}
       </div>
-      {locked && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-4 rounded-lg border p-3 text-sm"
-        >
-          <span>Your latest edits here were not saved. Reload to get the saved note.</span>
-          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-            Reload
-          </Button>
+      <div className="study-panel relative flex flex-col gap-3 overflow-hidden border-review/25 bg-[linear-gradient(135deg,color-mix(in_oklab,var(--review)_7%,var(--card)),var(--card)_60%)]">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-display text-xl font-bold">Practice questions</h2>
+          <p className="text-muted-foreground text-xs">
+            Generate questions from this note and add them to your daily review.
+          </p>
         </div>
-      )}
-      {editor ? (
-        <EditorContent editor={editor} />
-      ) : (
-        <div className="text-muted-foreground min-h-80 rounded-lg border px-4 py-3 text-sm">
-          Loading the editor…
-        </div>
-      )}
-      <div className="pt-4">
         <GenerateQuestions
           documentId={documentId}
           sourceId={sourceId}

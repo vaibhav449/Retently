@@ -1,8 +1,8 @@
 import type { JSONContent } from "@tiptap/react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink, Loading, PageShell } from "@/components/page";
 import { getDb } from "@/lib/db";
 import { getDocument } from "@/lib/documents";
 import { requireUser } from "@/lib/session";
@@ -13,17 +13,12 @@ export const metadata: Metadata = { title: "Note · Retently" };
 
 export default function NotePage({ params }: PageProps<"/notes/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
-      <Link
-        href="/notes"
-        className="text-muted-foreground self-start text-sm underline underline-offset-4"
-      >
-        All notes
-      </Link>
-      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading your note…</p>}>
+    <PageShell>
+      <BackLink href="/notes">All notes</BackLink>
+      <Suspense fallback={<Loading>Loading your note…</Loading>}>
         <Note params={params} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 

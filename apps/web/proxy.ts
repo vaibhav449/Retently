@@ -16,5 +16,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // API routes answer 401 themselves instead of redirecting; static files need no session.
-  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|study-lamp\\.webp$).*)"],
 };

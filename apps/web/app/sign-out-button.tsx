@@ -1,11 +1,12 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+export function SignOutButton({ size = "default" }: { size?: "default" | "sm" }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -18,7 +19,8 @@ export function SignOutButton() {
   }
 
   return (
-    <Button variant="outline" onClick={signOut} disabled={pending}>
+    <Button variant="outline" size={size} onClick={signOut} disabled={pending}>
+      <LogOut aria-hidden />
       {pending ? "Signing out…" : "Sign out"}
     </Button>
   );

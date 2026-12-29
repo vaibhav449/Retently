@@ -36,7 +36,7 @@ async function signUp(page: Page, origin: string | undefined): Promise<string> {
 
 test("a student creates, renames and deletes a note", async ({ page, studentId }) => {
   await page.goto("/notes");
-  await expect(page.getByText("No notes yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start with a note" })).toBeVisible();
 
   await page.getByRole("button", { name: "New note" }).click();
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
@@ -62,7 +62,7 @@ test("a student creates, renames and deletes a note", async ({ page, studentId }
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/notes$/);
-  await expect(page.getByText("No notes yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start with a note" })).toBeVisible();
   expect(await db.source.count({ where: { id: source.id } })).toBe(0);
 });
 
@@ -112,6 +112,35 @@ test("a note's text is autosaved and survives a reload", async ({ page, studentI
   expect(editedBlocks.map((block) => block.attrs.id)).toEqual(
     blocks.map((block) => block.attrs.id),
   );
+});
+
+test("Markdown and plain text imports append to the note and are saved", async ({
+  page,
+  studentId,
+}) => {
+  const note = await db.document.create({ data: { ownerId: studentId } });
+  await page.goto(`/notes/${note.id}`);
+  await expect(page.getByRole("button", { name: "Import file" })).toBeEnabled();
+
+  const file = page.locator('input[type="file"]');
+  await file.setInputFiles({
+    name: "chapter.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("## Recall practice\n\nWrite an answer from memory."),
+  });
+  await expect(page.getByRole("status").filter({ hasText: "Added chapter.md." })).toBeVisible();
+  await file.setInputFiles({
+    name: "example.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("<tag> remains text."),
+  });
+
+  await expect
+    .poll(async () => (await db.document.findUniqueOrThrow({ where: { id: note.id } })).contentMd)
+    .toContain("remains text.");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Recall practice" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Note" })).toContainText("<tag> remains text.");
 });
 
 test("a save from a stale version is refused", async ({ page, studentId }) => {

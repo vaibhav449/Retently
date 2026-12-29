@@ -6,6 +6,7 @@ import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { addDays } from "./format";
 
 export interface ScopeOption {
   key: string;
@@ -64,6 +65,13 @@ export function tradeOff(
   }
   return `At ${pct}% each question needs only about ${times} the memory strength it needs at 90%: fewer reviews, but more of it will have slipped by exam day.`;
 }
+
+const DATE_PRESETS = [
+  { label: "In 1 week", days: 7 },
+  { label: "In 2 weeks", days: 14 },
+  { label: "In 1 month", days: 30 },
+  { label: "In 3 months", days: 90 },
+];
 
 /**
  * Exam setup (ER5.1): the date, the notes it covers and the target recall, with the target's
@@ -147,7 +155,7 @@ export function ExamForm(props: ExamFormProps) {
 
   const pct = Math.round(100 * target);
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
+    <form onSubmit={(event) => void submit(event)} className="study-panel flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Label htmlFor={dateId}>Exam date</Label>
         <Input
@@ -160,6 +168,29 @@ export function ExamForm(props: ExamFormProps) {
           onChange={(event) => setExamDate(event.target.value)}
           className="w-auto self-start"
         />
+        {/* Quick presets (adapted from React Bits Pro `scheduling-4`, deadline picker). */}
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Quick dates">
+          {DATE_PRESETS.map(({ label, days }) => {
+            const date = addDays(today, days);
+            if (date > maxDate) return null;
+            const active = examDate === date;
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setExamDate(date)}
+                className={
+                  active
+                    ? "bg-exams rounded-full px-3 py-1 text-xs font-semibold text-white dark:text-[#0b0d17]"
+                    : "border-exams/30 text-exams hover:bg-exams/10 rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
+                }
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <fieldset className="flex flex-col gap-2">
@@ -172,15 +203,15 @@ export function ExamForm(props: ExamFormProps) {
           <ul className="flex flex-col gap-2">
             {options.map((option) => (
               <li key={option.key}>
-                <label className="flex items-center gap-2 text-sm">
+                <label className="hover:bg-muted/60 has-checked:border-exams/50 has-checked:bg-exams/8 flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors">
                   <input
                     type="checkbox"
-                    className="size-4"
+                    className="accent-primary size-4"
                     checked={keys.has(option.key)}
                     onChange={(event) => toggle(option.key, event.target.checked)}
                   />
-                  <span>{option.title}</span>
-                  <span className="text-muted-foreground text-xs">
+                  <span className="min-w-0 flex-1 break-words font-medium">{option.title}</span>
+                  <span className="text-muted-foreground shrink-0 text-xs">
                     {option.items} {option.items === 1 ? "question" : "questions"}
                   </span>
                 </label>
@@ -189,7 +220,7 @@ export function ExamForm(props: ExamFormProps) {
           </ul>
         )}
         {exam !== undefined && exam.deletedNotes > 0 && (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground shrink-0 text-xs">
             {exam.deletedNotes === 1 ? "One note" : `${exam.deletedNotes} notes`} in this exam
             {exam.deletedNotes === 1 ? " was" : " were"} deleted and no longer count.
           </p>
@@ -208,9 +239,13 @@ export function ExamForm(props: ExamFormProps) {
           aria-valuetext={`${pct}%`}
           aria-describedby={tradeOffId}
           onChange={(event) => setTarget(Number(event.target.value))}
-          className="w-full max-w-sm"
+          className="accent-primary w-full max-w-md"
         />
-        <p id={tradeOffId} className="text-muted-foreground text-sm" aria-live="polite">
+        <p
+          id={tradeOffId}
+          className="bg-muted/60 text-muted-foreground rounded-lg px-3 py-2 text-sm"
+          aria-live="polite"
+        >
           {tradeOff(target, multipliers, defaultTarget)}
         </p>
       </div>
@@ -220,8 +255,13 @@ export function ExamForm(props: ExamFormProps) {
           {state.message}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={state.name === "saving" || options.length === 0}>
+      <div className="flex gap-2 border-t pt-5">
+        <Button
+          type="submit"
+          size="lg"
+          className="bg-exams hover:bg-exams/90 text-white dark:text-[#0b0d17]"
+          disabled={state.name === "saving" || options.length === 0}
+        >
           {exam === undefined ? "Save and see the forecast" : "Save changes"}
         </Button>
         <Button

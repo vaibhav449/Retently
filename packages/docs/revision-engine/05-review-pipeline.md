@@ -59,11 +59,7 @@ It does four jobs without any server-side state:
 
 ### 2.3 Where the confidence buttons go — decision
 
-`task-distribution.md` Phase 1 leaves open whether MCQ options appear before or after the confidence pick. **Recommendation, to lock in Phase 1:**
-
-> Show stem **and** options immediately. Options are disabled until the student taps _Sure / Think so / No idea_. Latency starts at first render and ends at submit.
-
-Reasons: an MCQ stem is often unanswerable without its options ("Which of the following…"); real exams show options, so confidence measured with options visible matches the condition it is meant to predict; and calibration compares confidence to correctness _under the same condition_, so any recognition bias is consistent and cancels in the curve. The cost is that the tap time (~1 s) is included in `latency_ms`; since "fast/slow" is relative to the student's own median it does not matter. For cloze and short answer the order is: prompt → confidence → text box enabled.
+Show the question stem first and ask the student to choose _Sure / Think so / No idea_. Reveal the options after the choice and keep the reported confidence fixed. This captures confidence in active recall. Latency still starts at first render and ends at submit. The presentation endpoint continues to return the shuffled options with the stem.
 
 ---
 
