@@ -3,6 +3,7 @@
 > **Version:** 1.0 · **Date:** 2026-12-29 · **Team:** Anurag Deshmukh · Vaibhav Chaubey
 > **Replaces:** the dates and milestones in [master-plan.md](master-plan.md) §3, §5 (due dates) and §6. The rest of the master plan still holds: the graph rules G1–G7, the curriculum rules C1–C6, the formulas in §2.1, the ownership table in §7, and the startup and research tracks in §8.
 > **Sign-off:** [ ] Anurag · [ ] Vaibhav
+> **First:** the demo sprint for the 2 January presentation ([demo-sprint.md](demo-sprint.md)), 29 Dec → 1 Jan. P0 below therefore runs 3–8 January; S-day does not move.
 
 ---
 
