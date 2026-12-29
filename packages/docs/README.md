@@ -60,6 +60,7 @@ The repo pins npm 11.17.0 and Node 24.21.0 (in `.nvmrc`). Turborepo coordinates 
 
 | Document                                                  | Role                                                                                                                                                                          |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Master plan](master-plan.md)                             | **The plan we follow (v2, 2026-12-03):** the knowledge graph as the product, milestones M0–M5, who builds what, the startup track                                             |
 | [Build plan](build-plan.md)                               | Active architecture and phased implementation plan; its target layout includes packages that do not exist yet                                                                 |
 | [Status and remaining work](status.md)                    | What is built, what is left, and who does what next (2026-12-01)                                                                                                              |
 | [Task distribution](task-distribution.md)                 | Team ownership and remaining implementation tasks                                                                                                                             |
