@@ -89,7 +89,13 @@ export function GenerateQuestions({
   const busy = isBusy(state);
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button type="button" onClick={generate} disabled={disabled || !sourceId || busy}>
+      <Button
+        type="button"
+        size="lg"
+        onClick={generate}
+        disabled={disabled || !sourceId || busy}
+        className="brand-gradient text-white shadow-[0_10px_24px_-12px_#6d28d9] hover:opacity-95"
+      >
         <Sparkles />
         {busy ? "Generating questions…" : "Generate questions"}
       </Button>
@@ -128,7 +134,7 @@ function Summary({ result }: { result: IngestCompletedPayload }) {
             ? "No new questions yet."
             : "No new questions: this note hasn't changed."}{" "}
         {withQuestions > 0 && (
-          <Link href="/review" className="underline underline-offset-4">
+          <Link href="/review" className="text-review font-semibold hover:underline">
             Review them
           </Link>
         )}

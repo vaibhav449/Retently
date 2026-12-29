@@ -2,13 +2,25 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
+  --font-heading: var(--font-display);
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-display: var(--font-brand), var(--font-geist), system-ui, sans-serif;
+  --color-solid: var(--solid);
+  --color-steady: var(--steady);
+  --color-fading: var(--fading);
+  --color-misconception: var(--misconception);
+  --color-fresh: var(--fresh);
+  --color-today: var(--today);
+  --color-notes: var(--notes);
+  --color-review: var(--review);
+  --color-exams: var(--exams);
+  --color-progress: var(--progress);
+  --color-sure: var(--sure);
+  --color-think: var(--think);
+  --color-unsure: var(--unsure);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,77 +59,98 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-body {
-  font-family: ui-sans-serif, system-ui, sans-serif;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+  --background: #f6f7fb;
+  --foreground: #14162b;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0fd;
+  --secondary-foreground: #3730a3;
+  --muted: #f0f1f7;
+  --muted-foreground: #5d6078;
+  --accent: #eef0fd;
+  --accent-foreground: #3730a3;
+  --destructive: #e11d48;
+  --border: #e3e5f0;
+  --input: #d6d9e8;
+  --ring: #6366f1;
+  /* Sections: one hue per page. */
+  --today: #4f46e5;
+  --notes: #d97706;
+  --review: #7c3aed;
+  --exams: #ea580c;
+  --progress: #0d9488;
+  /* Memory states: the same meaning everywhere. */
+  --solid: #059669;
+  --steady: #0284c7;
+  --fading: #d97706;
+  --misconception: #e11d48;
+  --fresh: #7c3aed;
+  /* Confidence. */
+  --sure: #059669;
+  --think: #d97706;
+  --unsure: #64748b;
+  --chart-1: #4f46e5;
+  --chart-2: #0d9488;
+  --chart-3: #d97706;
+  --chart-4: #e11d48;
+  --chart-5: #7c3aed;
+  --radius: 0.85rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #eef0fd;
+  --sidebar-accent-foreground: #3730a3;
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #0b0d17;
+  --foreground: #eef0fb;
+  --card: #141728;
+  --primary: #8b8cff;
+  --primary-foreground: #10122a;
+  --secondary: #1e2140;
+  --secondary-foreground: #c7c9ff;
+  --muted: #191c30;
+  --muted-foreground: #9da1bd;
+  --accent: #1e2140;
+  --accent-foreground: #d4d6ff;
+  --destructive: #fb7185;
+  --border: #262a44;
+  --input: #343957;
+  --ring: #8b8cff;
+  --today: #8b8cff;
+  --notes: #fbbf24;
+  --review: #a78bfa;
+  --exams: #fb923c;
+  --progress: #2dd4bf;
+  --solid: #34d399;
+  --steady: #38bdf8;
+  --fading: #fbbf24;
+  --misconception: #fb7185;
+  --fresh: #a78bfa;
+  --sure: #34d399;
+  --think: #fbbf24;
+  --unsure: #94a3b8;
+  --chart-1: #8b8cff;
+  --chart-2: #2dd4bf;
+  --chart-3: #fbbf24;
+  --chart-4: #fb7185;
+  --chart-5: #a78bfa;
+  --sidebar: #10121f;
+  --sidebar-accent: #1e2140;
+  --sidebar-accent-foreground: #d4d6ff;
 }
 
 @layer base {
@@ -169,5 +202,112 @@ body {
   }
   .tiptap hr {
     @apply my-6;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .study-panel {
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: var(--card);
+    padding: clamp(1rem, 2.2vw, 1.5rem);
+    box-shadow:
+      0 1px 2px rgb(20 22 43 / 4%),
+      0 8px 24px -12px rgb(20 22 43 / 8%);
+  }
+
+  /* A tinted icon tile. Set --hue to a section or state colour. */
+  .study-icon {
+    --hue: var(--primary);
+    display: inline-grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 0.8rem;
+    background: color-mix(in oklab, var(--hue) 13%, transparent);
+    color: var(--hue);
+  }
+
+  /* A small coloured pill. Set --hue. */
+  .hue-chip {
+    --hue: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: color-mix(in oklab, var(--hue) 13%, transparent);
+    color: var(--hue);
+  }
+
+  /* The signature gradient: brand indigo into review violet. */
+  .brand-gradient {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #c026d3 100%);
+  }
+
+  .brand-text {
+    background: linear-gradient(100deg, var(--today) 10%, var(--review) 60%, #d946ef 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* A soft mesh of the section hues behind hero panels. */
+  .mesh-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+    background:
+      radial-gradient(60% 80% at 100% 0%, rgb(217 70 239 / 45%), transparent 60%),
+      radial-gradient(50% 70% at 85% 100%, rgb(13 148 136 / 45%), transparent 65%),
+      radial-gradient(70% 90% at 0% 100%, rgb(124 58 237 / 55%), transparent 60%),
+      linear-gradient(135deg, #312e81 0%, #4338ca 45%, #5b21b6 100%);
+  }
+
+  .mesh-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(rgb(255 255 255 / 12%) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(90deg, transparent, #000 70%);
+  }
+}
+
+@layer components {
+  /* A notebook cover. Set --hue to one of the cover colours. */
+  .note-cover {
+    --hue: var(--notes);
+    position: relative;
+    overflow: hidden;
+    background:
+      repeating-linear-gradient(
+        transparent 0 15px,
+        color-mix(in oklab, var(--hue) 22%, transparent) 15px 16px
+      ),
+      linear-gradient(
+        160deg,
+        color-mix(in oklab, var(--hue) 20%, var(--card)),
+        color-mix(in oklab, var(--hue) 8%, var(--card))
+      );
+  }
+
+  .note-cover::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 1.1rem;
+    width: 2px;
+    background: color-mix(in oklab, var(--hue) 45%, transparent);
   }
 }

@@ -14,10 +14,22 @@ import {
   reviewSessionViewSchema,
   type SessionProgress,
 } from "@repo/contracts";
-import { Check, X } from "lucide-react";
+import {
+  Check,
+  CircleCheck,
+  CircleX,
+  Inbox,
+  Lightbulb,
+  PartyPopper,
+  ShieldQuestion,
+  ThumbsUp,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Loading } from "@/components/page";
+import { CelebrationCursor } from "@/components/react-bits/celebration-cursor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -29,16 +41,41 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-const CONFIDENCES: { value: Confidence; label: string }[] = [
-  { value: "sure", label: "Sure" },
-  { value: "think_so", label: "Think so" },
-  { value: "no_idea", label: "No idea" },
+/** Confidence levels, each in its own colour (packages/docs/ui-design.md §2). */
+const CONFIDENCES: {
+  value: Confidence;
+  label: string;
+  hint: string;
+  hue: string;
+  icon: typeof Check;
+}[] = [
+  { value: "sure", label: "Sure", hint: "I know this", hue: "var(--sure)", icon: ThumbsUp },
+  {
+    value: "think_so",
+    label: "Think so",
+    hint: "Fairly confident",
+    hue: "var(--think)",
+    icon: Lightbulb,
+  },
+  {
+    value: "no_idea",
+    label: "No idea",
+    hint: "A guess",
+    hue: "var(--unsure)",
+    icon: ShieldQuestion,
+  },
 ];
 
 const CATEGORY_LABELS: Record<ReviewCategory, string> = {
   new: "New",
   review: "Review",
   misconception: "Retest",
+};
+
+const CATEGORY_HUE: Record<ReviewCategory, string> = {
+  new: "var(--fresh)",
+  review: "var(--fading)",
+  misconception: "var(--misconception)",
 };
 
 /**
@@ -175,7 +212,7 @@ export function ReviewSession() {
 
   switch (session.name) {
     case "loading":
-      return <p className="text-muted-foreground text-sm">Loading your next question…</p>;
+      return <Loading>Loading your next question…</Loading>;
     case "question":
       return (
         <QuestionCard
@@ -191,7 +228,16 @@ export function ReviewSession() {
       );
     case "nothing_due":
       return (
-        <Notice title="Nothing to review right now">
+        <Notice
+          hue="var(--notes)"
+          icon={<Inbox aria-hidden className="size-6" />}
+          title="Nothing to review right now"
+          action={
+            <Link href="/notes" className={buttonVariants({ variant: "outline" })}>
+              Open notes
+            </Link>
+          }
+        >
           New questions show up here once they are generated from your notes.
         </Notice>
       );
@@ -201,22 +247,40 @@ export function ReviewSession() {
           Plan for an exam
         </Link>
       );
-      return session.canExtend ? (
-        <Notice
-          title="Done for today"
-          action={
-            <>
-              <Button onClick={() => void studyMore()}>Study more</Button>
-              {planExam}
-            </>
-          }
+      // "All caught up" (adapted from React Bits Pro `empty-state-3`), with a confetti burst
+      // (React Bits Starter `celebration-cursor`) for finishing the plan.
+      return (
+        <CelebrationCursor
+          interactive={false}
+          colors={["#4f46e5", "#7c3aed", "#0d9488", "#f59e0b", "#ec4899"]}
+          className="min-h-0 rounded-[1.5rem]"
         >
-          You finished today&apos;s plan. There is more you could review.
-        </Notice>
-      ) : (
-        <Notice title="Done for today" action={planExam}>
-          Come back tomorrow for your next reviews.
-        </Notice>
+          <Notice
+            hue="var(--solid)"
+            icon={<PartyPopper aria-hidden className="size-6" />}
+            title="Done for today"
+            action={
+              session.canExtend ? (
+                <>
+                  <Button
+                    size="lg"
+                    className="bg-review hover:bg-review/90 text-white dark:text-[#0b0d17]"
+                    onClick={() => void studyMore()}
+                  >
+                    Study more
+                  </Button>
+                  {planExam}
+                </>
+              ) : (
+                planExam
+              )
+            }
+          >
+            {session.canExtend
+              ? "You finished today’s plan. There is more you could review."
+              : "Come back tomorrow for your next reviews."}
+          </Notice>
+        </CelebrationCursor>
       );
     }
     case "failed":
@@ -257,8 +321,8 @@ interface QuestionCardProps {
 }
 
 /**
- * D-14: the stem and the options show together, the options stay disabled until a confidence is
- * picked, and latency runs from first render to submit.
+ * The stem comes first. Picking a confidence level reveals the options, and latency runs
+ * from first render to submit.
  */
 function QuestionCard({
   view,
@@ -272,9 +336,16 @@ function QuestionCard({
   const [answer, setAnswer] = useState<AnswerState>({ name: "unanswered" });
   const shownAt = useRef(0);
   const confidenceLabel = useId();
+  const question = useRef<HTMLHeadingElement>(null);
+  const optionsHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (confidence !== null) optionsHeading.current?.focus();
+  }, [confidence]);
 
   useEffect(() => {
     shownAt.current = performance.now();
+    question.current?.focus();
   }, []);
 
   function choose(optionId: string) {
@@ -336,63 +407,105 @@ function QuestionCard({
   const result = answer.name === "graded" ? answer.result : null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardDescription>
-          {CATEGORY_LABELS[view.category]} · {progress.done} of {progress.planned} done today
+    <Card className="ring-review/15 rounded-[1.5rem] shadow-[0_24px_60px_-34px_var(--review)] [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]">
+      <CardHeader className="gap-3">
+        <SegmentedProgress done={progress.done} planned={progress.planned} />
+        <CardDescription className="flex flex-wrap items-center gap-2 font-medium">
+          <span
+            className="hue-chip"
+            style={{ "--hue": CATEGORY_HUE[view.category] } as React.CSSProperties}
+          >
+            <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            {CATEGORY_LABELS[view.category]}
+          </span>
+          {progress.done} of {progress.planned} done today
           {remainingSec !== null && remainingSec > 0 && (
             <> · about {Math.max(1, Math.round(remainingSec / 60))} min left</>
           )}
         </CardDescription>
-        <p className="text-muted-foreground text-xs">
+        <p className="bg-review/8 text-review flex items-start gap-2 justify-self-start rounded-lg px-2.5 py-1.5 text-xs font-medium">
+          <Lightbulb aria-hidden className="mt-px size-3.5 shrink-0" />
           {reason?.kind === "exam" ? reason.message : WHY[view.category]}
         </p>
-        <CardTitle className="text-lg">
-          <h2>{view.item.prompt}</h2>
+        <CardTitle className="pt-2">
+          <h2
+            ref={question}
+            tabIndex={-1}
+            className="font-display text-2xl leading-[1.15] font-bold tracking-tight sm:text-3xl"
+          >
+            {view.item.prompt}
+          </h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <p id={confidenceLabel} className="text-sm font-medium">
             How sure are you?
           </p>
-          <div role="group" aria-labelledby={confidenceLabel} className="flex flex-wrap gap-2">
-            {CONFIDENCES.map(({ value, label }) => (
-              <Button
-                key={value}
-                variant={confidence === value ? "default" : "outline"}
-                aria-pressed={confidence === value}
-                disabled={answered}
-                onClick={() => setConfidence(value)}
-              >
-                {label}
-              </Button>
-            ))}
+          <div
+            role="group"
+            aria-labelledby={confidenceLabel}
+            className="grid grid-cols-3 gap-2 sm:gap-3"
+          >
+            {CONFIDENCES.map(({ value, label, hint, hue, icon: Icon }) => {
+              const picked = confidence === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={picked}
+                  disabled={confidence !== null}
+                  onClick={() => setConfidence(value)}
+                  style={{ "--hue": hue } as React.CSSProperties}
+                  className={cn(
+                    "flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition-all outline-none focus-visible:ring-3 focus-visible:ring-(--hue)/40 sm:py-4",
+                    picked
+                      ? "border-(--hue) bg-(--hue) text-white shadow-[0_12px_28px_-14px_var(--hue)] dark:text-[#0b0d17]"
+                      : "border-(--hue)/30 bg-(--hue)/6 text-(--hue) hover:-translate-y-0.5 hover:border-(--hue)/60 hover:bg-(--hue)/12",
+                    confidence !== null && !picked && "opacity-40",
+                  )}
+                >
+                  <Icon aria-hidden className="size-5" />
+                  <span className="text-sm font-bold sm:text-base">{label}</span>
+                  <span
+                    className={cn(
+                      "hidden text-xs sm:block",
+                      picked ? "opacity-85" : "text-muted-foreground",
+                    )}
+                  >
+                    {hint}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
-        <div className="flex flex-col gap-2">
-          {!answered && (
-            <p className="text-muted-foreground text-sm">
-              {confidence === null
-                ? "Pick how sure you are to unlock the options."
-                : "Now pick your answer."}
-            </p>
-          )}
-          {/* MCQ only: nothing else is presented until the cloze and short-answer screens. */}
-          <ul aria-label="Options" className="flex flex-col gap-2">
-            {view.item.options.map((option) => (
-              <li key={option.id}>
-                <OptionButton
-                  option={option}
-                  mark={markOf(option, chosen, result)}
-                  disabled={confidence === null || answered}
-                  onChoose={() => choose(option.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-        {answer.name === "sending" && <p className="text-muted-foreground text-sm">Checking…</p>}
+        {confidence === null ? (
+          <p className="text-muted-foreground border-t pt-4 text-sm">
+            Recall the answer first. Your options appear after you choose.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3 border-t pt-4">
+            <h3 ref={optionsHeading} tabIndex={-1} className="text-sm font-medium">
+              Choose your answer
+            </h3>
+            <ul aria-label="Options" className="flex flex-col gap-2">
+              {view.item.options.map((option, index) => (
+                <li key={option.id}>
+                  <OptionButton
+                    letter={String.fromCharCode(65 + index)}
+                    option={option}
+                    misconception={result?.misconception != null}
+                    mark={markOf(option, chosen, result)}
+                    disabled={answered}
+                    onChoose={() => choose(option.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {answer.name === "sending" && <Loading>Checking…</Loading>}
         {answer.name === "failed" && (
           <p role="alert" className="text-destructive text-sm">
             {answer.message}
@@ -401,8 +514,14 @@ function QuestionCard({
         {result && <Reveal result={result} />}
       </CardContent>
       {answer.name === "graded" && (
-        <CardFooter>
-          <Button onClick={onNext}>Next question</Button>
+        <CardFooter className="justify-end">
+          <Button
+            size="lg"
+            className="bg-review hover:bg-review/90 text-white dark:text-[#0b0d17]"
+            onClick={onNext}
+          >
+            Next question
+          </Button>
         </CardFooter>
       )}
       {answer.name === "failed" && (
@@ -433,37 +552,63 @@ function markOf(option: McqOption, chosen: string | null, result: ReviewResult |
 }
 
 interface OptionButtonProps {
+  letter: string;
   option: McqOption;
+  /** The answer was a confident wrong one: the wrong option shows in the misconception colour. */
+  misconception: boolean;
   mark: Mark;
   disabled: boolean;
   onChoose: () => void;
 }
 
-function OptionButton({ option, mark, disabled, onChoose }: OptionButtonProps) {
+function OptionButton({
+  letter,
+  option,
+  misconception,
+  mark,
+  disabled,
+  onChoose,
+}: OptionButtonProps) {
   return (
     <Button
       variant="outline"
       disabled={disabled}
       onClick={onChoose}
       className={cn(
-        "h-auto min-h-10 w-full justify-start gap-2 px-3 py-2 text-left whitespace-normal",
+        "hover:border-review/50 hover:bg-review/5 h-auto min-h-13 w-full justify-start gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] whitespace-normal",
         mark !== null && "disabled:opacity-100",
-        mark === "chosen" && "border-ring",
-        mark === "right" &&
-          "border-emerald-600/60 bg-emerald-600/10 dark:border-emerald-400/60 dark:bg-emerald-400/10",
-        mark === "wrong" && "border-destructive/60 bg-destructive/10",
+        mark === "chosen" && "border-review bg-review/8",
+        mark === "right" && "border-solid/60 bg-solid/10",
+        mark === "wrong" &&
+          (misconception
+            ? "border-misconception/60 bg-misconception/10"
+            : "border-fading/60 bg-fading/10"),
       )}
     >
+      <span
+        aria-hidden
+        className={cn(
+          "bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
+          mark === "right" && "bg-solid text-white dark:text-[#0b0d17]",
+          mark === "wrong" &&
+            (misconception
+              ? "bg-misconception text-white dark:text-[#0b0d17]"
+              : "bg-fading/15 text-fading"),
+          mark === "chosen" && "bg-review text-white dark:text-[#0b0d17]",
+        )}
+      >
+        {letter}
+      </span>
       <span className="flex-1">{option.text}</span>
       {mark === "right" && (
         <>
-          <Check aria-hidden className="text-emerald-600 dark:text-emerald-400" />
+          <Check aria-hidden className="text-solid" />
           <span className="sr-only">(correct answer)</span>
         </>
       )}
       {mark === "wrong" && (
         <>
-          <X aria-hidden className="text-destructive" />
+          <X aria-hidden className={misconception ? "text-misconception" : "text-fading"} />
           <span className="sr-only">(your answer)</span>
         </>
       )}
@@ -473,6 +618,8 @@ function OptionButton({ option, mark, disabled, onChoose }: OptionButtonProps) {
 
 function Reveal({ result }: { result: ReviewResult }) {
   const { misconception } = result;
+  const tone = misconception ? "text-misconception" : result.correct ? "text-solid" : "text-fading";
+  const ResultIcon = result.correct ? CircleCheck : CircleX;
   const container = useRef<HTMLDivElement>(null);
 
   // Focus moves here, so a screen reader reads the result out, and Tab reaches "Next question".
@@ -484,16 +631,21 @@ function Reveal({ result }: { result: ReviewResult }) {
     <div
       ref={container}
       tabIndex={-1}
-      className="focus-visible:ring-ring/50 flex flex-col gap-3 rounded-lg border p-4 outline-none focus-visible:ring-3"
+      className={cn(
+        "focus-visible:ring-ring/50 flex flex-col gap-3 rounded-xl border p-4 outline-none focus-visible:ring-3",
+        misconception
+          ? "border-misconception/30 bg-misconception/5"
+          : result.correct
+            ? "border-solid/30 bg-solid/5"
+            : "border-fading/30 bg-fading/5",
+      )}
     >
-      <p
-        className={cn(
-          "font-medium",
-          result.correct ? "text-emerald-700 dark:text-emerald-400" : "text-destructive",
-        )}
-      >
-        {result.correct ? "Correct" : "Not quite"}
-      </p>
+      <div className="flex items-center gap-2">
+        <ResultIcon aria-hidden className={cn("size-5 shrink-0", tone)} />
+        <p className={cn("text-base font-semibold", tone)}>
+          {misconception ? "Misconception" : result.correct ? "Correct" : "Not quite"}
+        </p>
+      </div>
       {misconception ? (
         // A confident wrong answer: the learning moment of 05 §6.4.
         <p>
@@ -504,7 +656,7 @@ function Reveal({ result }: { result: ReviewResult }) {
         !result.correct && <p>The answer is “{result.correct_answer}”.</p>
       )}
       <CitationQuote citation={result.citation} />
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground border-t pt-3 text-sm">
         Next review {relativeDays.format(result.scheduled_days, "day")} (
         {shortDate.format(new Date(result.next_due_at))}).
       </p>
@@ -515,7 +667,7 @@ function Reveal({ result }: { result: ReviewResult }) {
 /** Plain text until the Citation component (Phase 2) links to the note block or the PDF page. */
 function CitationQuote({ citation }: { citation: Citation }) {
   return (
-    <figure className="border-l-2 pl-3">
+    <figure className="bg-card border-notes rounded-r-lg border-l-4 py-2 pr-3 pl-3">
       <blockquote className="text-sm">{citation.snippet}</blockquote>
       <figcaption className="text-muted-foreground mt-1 text-xs">
         {citation.title}
@@ -526,21 +678,72 @@ function CitationQuote({ citation }: { citation: Citation }) {
 }
 
 function Notice({
+  hue = "var(--primary)",
+  icon,
   title,
   children,
   action,
 }: {
+  hue?: string;
+  icon: ReactNode;
   title: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
+    <Card className="rounded-[1.5rem] py-6">
+      <CardHeader className="justify-items-center gap-2 py-6 text-center">
+        <span
+          className="study-icon mb-2 size-14 rounded-2xl"
+          style={{ "--hue": hue } as React.CSSProperties}
+        >
+          {icon}
+        </span>
+        <CardTitle className="font-display text-3xl font-bold tracking-tight">{title}</CardTitle>
         <CardDescription>{children}</CardDescription>
       </CardHeader>
-      {action && <CardFooter className="flex-wrap gap-2">{action}</CardFooter>}
+      {action && (
+        <CardFooter className="flex-wrap justify-center gap-2 border-0 bg-transparent">
+          {action}
+        </CardFooter>
+      )}
     </Card>
+  );
+}
+
+/**
+ * Today's plan as one segment per question: done ones filled, the current one pulsing (adapted
+ * from React Bits Starter `story-player`'s segmented progress). Long plans fall back to one bar.
+ */
+function SegmentedProgress({ done, planned }: { done: number; planned: number }) {
+  const props = {
+    role: "progressbar",
+    "aria-label": "Questions done today",
+    "aria-valuemin": 0,
+    "aria-valuemax": planned,
+    "aria-valuenow": done,
+  } as const;
+  if (planned <= 0 || planned > 40) {
+    return (
+      <div {...props} className="bg-muted mb-2 h-2 w-full overflow-hidden rounded-full">
+        <div
+          className="bg-review h-full rounded-full transition-all"
+          style={{ width: `${planned > 0 ? Math.min(100, (100 * done) / planned) : 0}%` }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div {...props} className="mb-2 flex w-full gap-1">
+      {Array.from({ length: planned }, (_, index) => (
+        <span
+          key={index}
+          className={cn(
+            "h-2 flex-1 rounded-full transition-colors duration-500",
+            index < done ? "bg-review" : index === done ? "bg-review/45 animate-pulse" : "bg-muted",
+          )}
+        />
+      ))}
+    </div>
   );
 }

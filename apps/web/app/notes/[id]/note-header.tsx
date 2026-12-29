@@ -79,9 +79,9 @@ export function NoteHeader({ id, title }: { id: string; title: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <form onSubmit={rename} className="flex items-end gap-3">
-        <div className="flex flex-1 flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
+      <form onSubmit={rename} className="flex flex-wrap items-end gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Label htmlFor={inputId}>Title</Label>
           <Input
             id={inputId}
@@ -90,7 +90,7 @@ export function NoteHeader({ id, title }: { id: string; title: string }) {
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => void rename()}
             disabled={deleting}
-            className="h-10 text-lg font-semibold"
+            className="font-display h-15 border-transparent bg-transparent px-0 text-3xl font-bold tracking-tight dark:bg-transparent md:text-4xl"
           />
         </div>
         <Button type="button" variant="outline" onClick={remove} disabled={deleting}>
@@ -98,7 +98,7 @@ export function NoteHeader({ id, title }: { id: string; title: string }) {
           {deleting ? "Deleting…" : "Delete"}
         </Button>
       </form>
-      <p aria-live="polite" className="text-muted-foreground h-4 text-xs">
+      <p aria-live="polite" className="text-muted-foreground text-xs empty:hidden">
         {saving ? "Saving…" : null}
       </p>
       {error && (
