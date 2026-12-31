@@ -1,6 +1,15 @@
 export { assertWithinBudget, BudgetExceededError, spentTodayUsd } from "./budget";
 export { DEFAULT_TIME_ZONE, startOfLocalDay } from "./day";
 export {
+  EXPLAIN_INSTRUCTIONS,
+  EXPLANATION_PROMPT_VERSION,
+  type Explanation,
+  explainMisconception,
+  explanationPrompt,
+  type MisconceptionInput,
+  verifiedQuote,
+} from "./explain";
+export {
   type CallUsage,
   type Clock,
   generateStructured,

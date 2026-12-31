@@ -111,7 +111,7 @@ export {
   rebuildAll,
   rebuildCardState,
 } from "./rebuild/replay";
-export { type AnswerDeps, answerReview } from "./review/answer";
+export { type AnswerDeps, answerReview, type ChunkWithSource, citationFor } from "./review/answer";
 export { type PresentDeps, presentNext } from "./review/present";
 export { shuffleBySeed } from "./review/shuffle";
 export { userRevisionSettings, userTimeZone } from "./settings";

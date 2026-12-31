@@ -40,6 +40,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { ExplainFromNotes } from "@/components/explain-from-notes";
 
 /** Confidence levels, each in its own colour (packages/docs/ui-design.md §2). */
 const CONFIDENCES: {
@@ -656,6 +657,9 @@ function Reveal({ result }: { result: ReviewResult }) {
         !result.correct && <p>The answer is “{result.correct_answer}”.</p>
       )}
       <CitationQuote citation={result.citation} />
+      {!result.correct && result.feedback === undefined && (
+        <ExplainFromNotes itemId={result.item_id} />
+      )}
       <p className="text-muted-foreground border-t pt-3 text-sm">
         Next review {relativeDays.format(result.scheduled_days, "day")} (
         {shortDate.format(new Date(result.next_due_at))}).

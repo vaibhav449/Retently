@@ -44,6 +44,7 @@ model User {
   reviewsPending   ReviewPending[]
   revisionSettings RevisionSettings?
   exams            Exam[]
+  explanations     Explanation[]
 
   @@map("users")
 }
@@ -199,6 +200,7 @@ model Item {
   reviews        ReviewLog[]
   cardStates     CardState[]
   reviewsPending ReviewPending[]
+  explanations   Explanation[]
 
   @@index([sourceChunkId])
   @@map("items")
@@ -378,4 +380,29 @@ model LlmUsage {
 
   @@index([userId, createdAt])
   @@map("llm_usage")
+}
+
+/// A cached "Explain from my notes" answer for one wrong option of one item, per prompt version.
+/// Written once, then reused, so a second click costs nothing and always shows the same text.
+model Explanation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id")
+  itemId         String   @map("item_id") @db.Uuid
+  /// The wrong option the student chose: explanations differ per wrong answer.
+  chosenOptionId String   @map("chosen_option_id") @db.Uuid
+  promptVersion  String   @map("prompt_version")
+  model          String
+  /// False when the source passage did not back an explanation (no verified quote).
+  supported      Boolean
+  explanation    String
+  /// Checked to occur in the source chunk's text; null when unsupported.
+  quote          String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId, chosenOptionId, promptVersion])
+  @@index([itemId])
+  @@map("explanations")
 }

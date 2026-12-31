@@ -139,7 +139,7 @@ function nextReview(
   return { nextDueAt, scheduledDays: Math.max(1, Math.round(daysBetween(nextDueAt, now))) };
 }
 
-interface ChunkWithSource {
+export interface ChunkWithSource {
   id: string;
   blockIds: string[];
   pageStart: number | null;
@@ -147,7 +147,8 @@ interface ChunkWithSource {
   source: { id: string; kind: "note" | "pdf"; title: string };
 }
 
-function citationFor(chunk: ChunkWithSource): Citation {
+/** How a chunk is cited on every screen that shows where content came from. */
+export function citationFor(chunk: ChunkWithSource): Citation {
   const { source } = chunk;
   const firstBlock = chunk.blockIds[0];
   return {
