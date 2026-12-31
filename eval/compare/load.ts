@@ -8,12 +8,25 @@ import type { LoggedAnswer, StudentLog } from "./compare";
 export interface Truth {
   oracle: Map<string, number>;
   family: Map<string, string>;
+  /** The sidecar's run header: which cohort the simulation made. Null for an older sidecar. */
+  cohort: Cohort | null;
+}
+
+/** The synthetic cohort a report was computed on, from the sidecar's `kind: "run"` header. */
+export interface Cohort {
+  version: string;
+  seed: string;
+  students: number;
+  days: number;
+  firstDate: string;
+  endDate: string;
+  configHash: string;
 }
 
 /** Reads a truth sidecar (eval/out/truth-<seed>.jsonl). Null when the file does not exist. */
 export function readTruth(path: string): Truth | null {
   if (!existsSync(path)) return null;
-  const truth: Truth = { oracle: new Map(), family: new Map() };
+  const truth: Truth = { oracle: new Map(), family: new Map(), cohort: null };
   for (const line of readFileSync(path, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const record = JSON.parse(line) as Record<string, unknown>;
@@ -21,6 +34,16 @@ export function readTruth(path: string): Truth | null {
       truth.oracle.set(record.review_id, Number(record.p_correct));
     } else if (record.kind === "student" && typeof record.user_id === "string") {
       truth.family.set(record.user_id, String(record.family));
+    } else if (record.kind === "run") {
+      truth.cohort = {
+        version: String(record.version),
+        seed: String(record.seed),
+        students: Number(record.students),
+        days: Number(record.days),
+        firstDate: String(record.first_date),
+        endDate: String(record.end_date),
+        configHash: String(record.config_hash),
+      };
     }
   }
   return truth;

@@ -78,6 +78,7 @@ try {
   }
   const report: CompareReport = compareSchedulers(SCHEDULERS, students, {
     bootstrap: Number(values.bootstrap),
+    cohort: truth?.cohort ?? null,
   });
   console.log(
     truth

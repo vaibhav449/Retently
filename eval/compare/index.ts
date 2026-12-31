@@ -14,7 +14,7 @@ export {
   predictions,
   type StudentLog,
 } from "./compare";
-export { loadSyntheticLogs, readTruth, type Truth } from "./load";
+export { type Cohort, loadSyntheticLogs, readTruth, type Truth } from "./load";
 export { auc, type Bin, brier, type Forecast, logLoss, reliabilityBins, rmseBins } from "./metrics";
 
 /** The comparison of 09-evaluation.md E1: the engine's scheduler first, the baseline second. */

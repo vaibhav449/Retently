@@ -1,5 +1,6 @@
 import type { Grade, Scheduler } from "@repo/scheduler";
 import { Rng } from "../synth/rng";
+import type { Cohort } from "./load";
 import {
   auc,
   type Bin,
@@ -82,6 +83,8 @@ export interface CompareReport {
   bootstrap: number;
   seed: string;
   schedulers: Record<string, string>;
+  /** The synthetic cohort scored, from the truth sidecar; null without one. */
+  cohort: Cohort | null;
   overall: GroupReport;
   byFamily: GroupReport[];
 }
@@ -212,7 +215,7 @@ export function scoreGroup(
 export function compareSchedulers(
   models: readonly Model[],
   students: readonly StudentLog[],
-  options: { bootstrap?: number; seed?: string; now?: Date } = {},
+  options: { bootstrap?: number; seed?: string; now?: Date; cohort?: Cohort | null } = {},
 ): CompareReport {
   const bootstrap = options.bootstrap ?? 1000;
   const seed = options.seed ?? "compare-v1";
@@ -239,6 +242,7 @@ export function compareSchedulers(
     bootstrap,
     seed,
     schedulers: Object.fromEntries(models.map((m) => [m.key, m.scheduler.version])),
+    cohort: options.cohort ?? null,
     overall: group("All students", rows),
     byFamily: families.map((family) => {
       const members = new Set(students.flatMap((s, index) => (s.family === family ? [index] : [])));
