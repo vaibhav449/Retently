@@ -1,6 +1,7 @@
 export * from "./citation";
 export * from "./document";
 export * from "./exam";
+export * from "./explanation";
 export * from "./health";
 export * from "./item";
 export * from "./jobs";

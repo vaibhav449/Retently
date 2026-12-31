@@ -30,6 +30,27 @@ export function getServerEnv(): ServerEnv {
   return cached;
 }
 
+const llmEnvSchema = z.object({
+  /** A Google AI Studio key; @ai-sdk/google reads it from process.env itself. */
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().trim().min(1),
+  /** What one student's LLM calls may cost per local day, in USD (shared with the worker). */
+  LLM_DAILY_BUDGET_USD: z.coerce.number().positive().default(0.5),
+});
+
+export type LlmEnv = z.infer<typeof llmEnvSchema>;
+
+/**
+ * Kept apart like getJobsEnv(): without a key, "Explain from my notes" answers that it is
+ * unavailable, and the rest of the app still works.
+ */
+export function getLlmEnv(): LlmEnv {
+  const result = llmEnvSchema.safeParse(process.env);
+  if (!result.success) {
+    throw new Error(`Invalid LLM environment:\n${z.prettifyError(result.error)}`);
+  }
+  return result.data;
+}
+
 const jobsEnvSchema = z.object({
   /** The broker the "Generate questions" route publishes to, e.g. amqp://app:app@127.0.0.1:5672 */
   RABBITMQ_URL: z.url({ protocol: /^amqps?$/ }),

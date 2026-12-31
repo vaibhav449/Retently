@@ -22,6 +22,7 @@ import { loadProgress } from "@/lib/progress";
 import { hue } from "@/lib/sections";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { ExplainFromNotes } from "@/components/explain-from-notes";
 
 export const metadata: Metadata = { title: "Progress · Retently" };
 
@@ -175,6 +176,9 @@ async function ProgressPanels() {
                     </summary>
                     <p className="mt-2 leading-relaxed">{item.answer}</p>
                   </details>
+                  <div className="mt-3">
+                    <ExplainFromNotes itemId={itemId} />
+                  </div>
                   {source.document && (
                     <Link
                       href={`/notes/${source.document.id}`}
