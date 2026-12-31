@@ -124,6 +124,12 @@ students. A **constant** forecast (the group's own correct rate, so slightly fla
 ```sh
 npm run eval:compare                    # 1,000 resamples (about 2 min); writes eval/out/compare.json
 npm run eval:compare -- --bootstrap 200 # quicker intervals
+npm run eval:snapshot                   # 1,000 resamples into apps/web/content/evaluation/fsrs-vs-sm2.json
 ```
+
+The web app's `/evaluation` page shows that saved snapshot, never a live run, so every visitor sees the same
+numbers. The report records the cohort it was computed on (seed, students, days, config hash, from the truth
+sidecar's header) and the resampling seed. After a scheduler change or a reseed, run `npm run eval:snapshot`
+and commit the new file.
 
 Both schedulers use their default parameters: nothing is fitted to the students.

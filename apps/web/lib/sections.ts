@@ -2,13 +2,14 @@ import {
   BookOpen,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
+  FlaskConical,
   House,
   type LucideIcon,
   RotateCcw,
 } from "lucide-react";
 
 /** The app's sections. Each has its own hue (packages/docs/ui-design.md §2). */
-export type Section = "today" | "notes" | "review" | "exams" | "progress";
+export type Section = "today" | "notes" | "review" | "exams" | "progress" | "evaluation";
 
 export const SECTIONS: Record<
   Section,
@@ -24,9 +25,22 @@ export const SECTIONS: Record<
     icon: ChartNoAxesColumnIncreasing,
     hue: "var(--progress)",
   },
+  evaluation: {
+    href: "/evaluation",
+    label: "Evaluation",
+    icon: FlaskConical,
+    hue: "var(--evaluation)",
+  },
 };
 
-export const SECTION_ORDER: Section[] = ["today", "notes", "review", "exams", "progress"];
+export const SECTION_ORDER: Section[] = [
+  "today",
+  "notes",
+  "review",
+  "exams",
+  "progress",
+  "evaluation",
+];
 
 /** A CSS custom property object that sets `--hue`, for `.study-icon` and `.hue-chip`. */
 export function hue(color: string) {
