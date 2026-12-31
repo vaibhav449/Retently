@@ -1,6 +1,9 @@
 import type { IngestCompletedPayload } from "@repo/contracts";
 
-/** A 20-passage run takes about 40–100 s against Gemini; after this the page stops promising. */
+/**
+ * A 20-passage run takes about 20–40 s on flash-lite (1–2 s per question, measured 2026-12-31);
+ * after this the page stops promising.
+ */
 export const SLOW_AFTER_MS = 60_000;
 
 export const MESSAGES = {

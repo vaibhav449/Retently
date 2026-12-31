@@ -12,7 +12,10 @@ export type Model = Exclude<LanguageModel, string>;
  * place (build-plan §10.6). Each must have a price in prices.ts.
  */
 export const MODEL_IDS: Record<LlmFeature, string> = {
-  item_generation: "gemini-3.5-flash",
+  // Flash-lite: one MCQ per chunk, called once per chunk in turn, so the wait grows with the note.
+  // Measured on 2026-12-31 with MCQ_INSTRUCTIONS on three CS passages: 1–2 s per question against
+  // 135–164 s for flash, with comparable questions. buildMcqItem still rejects unfair drafts.
+  item_generation: "gemini-3.5-flash-lite",
   // Flash-lite: one passage, a short answer, and the student is waiting (about 2 s against
   // 20–60 s for flash when measured on 2026-12-31). The quote check guards the grounding.
   explanation: "gemini-3.5-flash-lite",
