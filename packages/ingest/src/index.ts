@@ -8,3 +8,13 @@ export {
   MAX_CHUNKS_PER_RUN,
 } from "./ingest";
 export { buildMcqItem, MCQ_INSTRUCTIONS, type McqDraft, mcqDraftSchema, mcqPrompt } from "./mcq";
+export {
+  chunkPdfPages,
+  extractPdfPages,
+  isPdf,
+  MAX_PDF_PAGES,
+  pageText,
+  type PdfChunkDraft,
+  PdfError,
+  type PdfErrorCode,
+} from "./pdf";

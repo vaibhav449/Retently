@@ -141,9 +141,25 @@ model Source {
   owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   document Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
   chunks   Chunk[]
+  pages    PdfPage[]
 
   @@index([ownerId])
   @@map("sources")
+}
+
+/// The text of one page of an uploaded PDF, extracted once at upload. Ingestion reads only this,
+/// never the file, so questions always come from the text the student was shown.
+model PdfPage {
+  sourceId String @map("source_id") @db.Uuid
+  /// 1-based, as printed in a PDF viewer.
+  page     Int
+  /// Lines rejoined into paragraphs; may be empty (a picture-only page).
+  text     String
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, page])
+  @@map("pdf_pages")
 }
 
 model Chunk {

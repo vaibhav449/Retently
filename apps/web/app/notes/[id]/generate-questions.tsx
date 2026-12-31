@@ -13,23 +13,24 @@ import { subscribe } from "@/lib/events";
 import { IDLE, isBusy, MESSAGES, reduce, SLOW_AFTER_MS } from "./generate-questions-state";
 
 interface GenerateQuestionsProps {
-  documentId: string;
-  /** The note's `sources` row, which the worker's events name. Null: nothing to generate from. */
+  /** Where the click is sent: /api/documents/:id/questions or /api/sources/:id/questions. */
+  endpoint: string;
+  /** The `sources` row, which the worker's events name. Null: nothing to generate from. */
   sourceId: string | null;
-  /** Saves pending edits; false when they could not be saved. From useAutosave(). */
-  flush: () => Promise<boolean>;
+  /** Saves pending edits; false when they could not be saved. From useAutosave(). A PDF has none. */
+  flush?: () => Promise<boolean>;
   disabled: boolean;
 }
 
 /**
- * The "Generate questions" button. Saves the note first, so questions come from the text on
+ * The "Generate questions" button, for a note or a PDF. Saves a note first, so questions come from the text on
  * screen, then queues the job and waits for the worker's ingest.completed (or ingest.failed) on
  * the /events socket. Autosave never does this. Nothing is kept across a reload.
  */
 export function GenerateQuestions({
-  documentId,
+  endpoint,
   sourceId,
-  flush,
+  flush = () => Promise.resolve(true),
   disabled,
 }: GenerateQuestionsProps) {
   const router = useRouter();
@@ -69,7 +70,7 @@ export function GenerateQuestions({
     }
     dispatch({ type: "flushed" });
     try {
-      const response = await fetch(`/api/documents/${documentId}/questions`, { method: "POST" });
+      const response = await fetch(endpoint, { method: "POST" });
       if (response.status === 401) {
         router.replace("/login");
         return;

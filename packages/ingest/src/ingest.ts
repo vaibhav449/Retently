@@ -8,6 +8,10 @@ import {
 } from "@repo/llm";
 import { type ChunkDraft, chunkMarkdown } from "./chunker";
 import { buildMcqItem, MCQ_INSTRUCTIONS, mcqDraftSchema, mcqPrompt } from "./mcq";
+import { chunkPdfPages } from "./pdf";
+
+/** A chunk to store: a PDF's also carries its page (chunkPdfPages never crosses a page). */
+type Draft = ChunkDraft & { pageStart?: number; pageEnd?: number };
 
 /** Chunks sent to the model in one run; the rest wait for the next run. */
 export const MAX_CHUNKS_PER_RUN = 20;
@@ -39,7 +43,7 @@ export class IngestError extends Error {
   }
 }
 
-interface LiveChunk extends ChunkDraft {
+interface LiveChunk extends Draft {
   id: string;
   hasItem: boolean;
 }
@@ -53,7 +57,7 @@ interface LiveChunk extends ChunkDraft {
 function syncChunks(
   db: Database,
   sourceId: string,
-  drafts: ChunkDraft[],
+  drafts: Draft[],
   now: Date,
 ): Promise<LiveChunk[]> {
   return db.$transaction(async (tx) => {
@@ -96,6 +100,8 @@ function syncChunks(
             blockIds: [],
             text: draft.text,
             contentHash: draft.contentHash,
+            pageStart: draft.pageStart ?? null,
+            pageEnd: draft.pageEnd ?? null,
             createdAt: now,
           },
           select: { id: true },
@@ -147,7 +153,8 @@ function saveItem(db: Database, item: McqItem): Promise<boolean> {
 }
 
 /**
- * Turns a note into MCQs (seam 2). Reads only `documents.content_md`, chunks it, makes the stored
+ * Turns a note or a PDF into MCQs (seam 2). Reads only `documents.content_md` for a note and only
+ * the `pdf_pages` extracted at upload for a PDF, never the file. Chunks it, makes the stored
  * chunks match, and asks the model for one MCQ per chunk that has none yet, at most
  * `maxChunksPerRun` per run, charged to the source's owner. Idempotent: a second run on an
  * unchanged note creates nothing and calls no model. When the owner's budget runs out it stops
@@ -156,19 +163,25 @@ function saveItem(db: Database, item: McqItem): Promise<boolean> {
 export async function ingestSource(sourceId: string, deps: IngestDeps): Promise<IngestResult> {
   const source = await deps.db.source.findUnique({
     where: { id: sourceId },
-    select: { ownerId: true, kind: true, document: { select: { contentMd: true } } },
+    select: {
+      ownerId: true,
+      kind: true,
+      title: true,
+      document: { select: { contentMd: true } },
+      pages: { select: { page: true, text: true }, orderBy: { page: "asc" } },
+    },
   });
   if (!source) throw new IngestError("source_not_found", `No source ${sourceId}`);
-  if (source.kind !== "note" || !source.document) {
-    throw new IngestError("unsupported_source", "Only notes can be ingested in Phase 1");
+  let drafts: Draft[];
+  if (source.kind === "pdf") {
+    drafts = chunkPdfPages(source.pages, source.title);
+  } else if (source.kind === "note" && source.document) {
+    drafts = chunkMarkdown(source.document.contentMd);
+  } else {
+    throw new IngestError("unsupported_source", `Source ${sourceId} has nothing to ingest`);
   }
 
-  const chunks = await syncChunks(
-    deps.db,
-    sourceId,
-    chunkMarkdown(source.document.contentMd),
-    deps.clock.now(),
-  );
+  const chunks = await syncChunks(deps.db, sourceId, drafts, deps.clock.now());
 
   const limit = deps.maxChunksPerRun ?? MAX_CHUNKS_PER_RUN;
   const result: IngestResult = {
