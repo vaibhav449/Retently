@@ -2,10 +2,11 @@
 
 Evaluation of the revision engine ([09-evaluation.md](../packages/docs/revision-engine/09-evaluation.md)). Owner: Vaibhav.
 
-| Folder                                | What                                                                   |
-| ------------------------------------- | ---------------------------------------------------------------------- |
-| `synth/`                              | Synthetic students and `npm run db:seed` (09 §5)                       |
-| `replay/`, `metrics/`, `experiments/` | Not started: the replay harness, metrics and E1–E5 are a later feature |
+| Folder         | What                                                                         |
+| -------------- | ---------------------------------------------------------------------------- |
+| `synth/`       | Synthetic students and `npm run db:seed` (09 §5)                             |
+| `compare/`     | `npm run eval:compare`: E1, FSRS-6 vs SM-2 on the synthetic students (below) |
+| `experiments/` | Not started: E2–E5                                                           |
 
 `eval/` depends on `@repo/revision`, `@repo/scheduler`, `@repo/db` and `@repo/contracts` through their public
 exports only. Nothing in `packages/` depends on `eval/`.
@@ -107,3 +108,22 @@ It never contains anything about real users.
   - the safety refusals, and that `--reset` removes only synthetic rows.
 - `apps/web/e2e/synthetic.e2e.mts`: signs in as the demo student. `/review` serves a question and `/exams`
   shows a forecast. CI runs `npm run db:seed -- --quick` before the E2E job.
+
+## `npm run eval:compare`
+
+Replays every synthetic student's solo answers through FSRS-6 and SM-2 (09 E1) and scores the probability each
+gave before every answer except an item's first: log loss, AUC and RMSE over 20 probability bins, with 95%
+intervals from resampling whole students, plus the FSRS-6 minus SM-2 log loss. A model's recall R becomes
+P(correct) = 1/k + (1 − 1/k)·R for an MCQ with k options, the same for both. SM-2 gives no probability, so its
+R is the proxy 0.9^(t / interval) defined in `packages/scheduler`.
+
+With the truth sidecar it also scores the **oracle** (each answer's hidden true P(correct): the best any model
+could do) and splits the result by hidden forgetting family, since FSRS-6 is favoured on `fsrsPerturbed`
+students. A **constant** forecast (the group's own correct rate, so slightly flattered) is the floor.
+
+```sh
+npm run eval:compare                    # 1,000 resamples (about 2 min); writes eval/out/compare.json
+npm run eval:compare -- --bootstrap 200 # quicker intervals
+```
+
+Both schedulers use their default parameters: nothing is fitted to the students.

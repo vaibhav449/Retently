@@ -1,4 +1,4 @@
 {
   "extends": "@repo/typescript-config/node.json",
-  "include": ["synth", "test", "*.config.ts"]
+  "include": ["synth", "compare", "test", "*.config.ts"]
 }

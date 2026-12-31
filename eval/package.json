@@ -4,14 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./synth": "./synth/index.ts"
+    "./synth": "./synth/index.ts",
+    "./compare": "./compare/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "seed": "tsx synth/cli.ts"
+    "seed": "tsx synth/cli.ts",
+    "compare": "tsx compare/cli.ts"
   },
   "dependencies": {
     "@repo/contracts": "*",
