@@ -322,21 +322,22 @@ describe("background question generation", () => {
     await expectQuiet(events);
   });
 
-  it("parks a job for a PDF at once, and acks one for a deleted note quietly", async () => {
+  it("parks a job for a source with nothing to ingest at once, and acks one for a deleted note quietly", async () => {
     const { userId, sourceId } = await seedNote(1);
     const events = await eventsFor(userId);
     const model = mockModel();
     await startWorker(model);
-    const pdf = await db.source.create({
-      data: { ownerId: userId, kind: "pdf", fileKey: "notes.pdf", title: "Notes" },
+    // A note source whose document is gone: retrying can't give it text.
+    const empty = await db.source.create({
+      data: { ownerId: userId, kind: "note", title: "Notes" },
     });
     await db.source.delete({ where: { id: sourceId } });
 
     await publishJob(publisher, clickJob(sourceId));
-    await publishJob(publisher, clickJob(pdf.id));
+    await publishJob(publisher, clickJob(empty.id));
     await eventually(() => events.length === 1);
 
-    expect(events[0]).toMatchObject({ type: "ingest.failed", payload: { source_id: pdf.id } });
+    expect(events[0]).toMatchObject({ type: "ingest.failed", payload: { source_id: empty.id } });
     const parked = await publisher.get(QUEUES.parked, { noAck: true });
     expect(parked && parked.properties.headers?.["x-attempt"]).toBe(1);
     expect(model.doGenerateCalls).toHaveLength(0);

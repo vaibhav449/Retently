@@ -36,3 +36,6 @@ Thumbs.db
 
 # Playwright MCP session output
 .playwright-mcp/
+
+# Uploaded files in local development (apps/web/.data/files)
+.data/

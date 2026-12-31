@@ -96,7 +96,7 @@ export function ingestHandlers(deps: IngestDeps) {
         console.log(`ingest: source ${job.source_id} was deleted during the run`);
         return;
       }
-      // Waiting won't turn a PDF into a note: park it now.
+      // Waiting won't give a source with nothing to ingest any text: park it now.
       throw new PermanentError(error.message);
     }
 

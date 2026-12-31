@@ -7,7 +7,8 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, "../.."),
   // The "Generate questions" route publishes with amqplib: a plain Node require, traced into the
   // standalone build, instead of a bundled copy.
-  serverExternalPackages: ["amqplib"],
+  // unpdf (PDF upload) loads pdf.js's own modules at run time, which a bundle would break.
+  serverExternalPackages: ["amqplib", "unpdf"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

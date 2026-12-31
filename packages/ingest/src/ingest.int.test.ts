@@ -256,16 +256,53 @@ describe("ingestSource", () => {
     expect(model.doGenerateCalls).toHaveLength(0);
   });
 
-  it("refuses a missing source and a PDF", async () => {
+  it("refuses a missing source", async () => {
     const model = mockModel();
+    await expect(ingestSource(randomUUID(), depsWith(model))).rejects.toBeInstanceOf(IngestError);
     await expect(ingestSource(randomUUID(), depsWith(model))).rejects.toMatchObject({
       code: "source_not_found",
     });
+  });
 
+  it("makes questions from a PDF's stored pages, each chunk citing its page", async () => {
     const { userId } = await seedNote("");
     const pdf = await db.source.create({
-      data: { ownerId: userId, kind: "pdf", fileKey: "notes.pdf", title: "Notes" },
+      data: {
+        ownerId: userId,
+        kind: "pdf",
+        fileKey: "pdf/lecture.pdf",
+        title: "Cell biology",
+        pages: {
+          create: [
+            { page: 1, text: "Cell biology\n\nLecture 2." },
+            { page: 2, text: `Mitochondria\n\n${MITOCHONDRIA}` },
+            { page: 3, text: "" },
+            { page: 4, text: NUCLEUS },
+          ],
+        },
+      },
     });
-    await expect(ingestSource(pdf.id, depsWith(model))).rejects.toBeInstanceOf(IngestError);
+    const model = mockModel();
+    const result = await ingestSource(pdf.id, depsWith(model));
+    expect(result).toMatchObject({ chunks: 2, itemsCreated: 2, chunksPending: 0 });
+
+    const chunks = await db.chunk.findMany({
+      where: { sourceId: pdf.id },
+      orderBy: { pageStart: "asc" },
+      select: { pageStart: true, pageEnd: true, text: true, _count: { select: { items: true } } },
+    });
+    expect(chunks).toEqual([
+      { pageStart: 2, pageEnd: 2, text: MITOCHONDRIA, _count: { items: 1 } },
+      { pageStart: 4, pageEnd: 4, text: NUCLEUS, _count: { items: 1 } },
+    ]);
+    // The model saw the slide title as the passage's section.
+    expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
+      "Cell biology › Mitochondria",
+    );
+
+    // A second run on the same pages calls no model.
+    const again = await ingestSource(pdf.id, depsWith(model));
+    expect(again).toMatchObject({ itemsCreated: 0, itemsSkipped: 2 });
+    expect(model.doGenerateCalls).toHaveLength(2);
   });
 });

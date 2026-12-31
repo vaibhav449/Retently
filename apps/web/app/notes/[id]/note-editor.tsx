@@ -214,7 +214,7 @@ export function NoteEditor({
           </p>
         </div>
         <GenerateQuestions
-          documentId={documentId}
+          endpoint={`/api/documents/${documentId}/questions`}
           sourceId={sourceId}
           flush={flush}
           disabled={!editor || locked}
