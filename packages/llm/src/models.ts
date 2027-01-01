@@ -1,8 +1,9 @@
-import { google } from "@ai-sdk/google";
+import { createGoogleGenerativeAI, google } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 
 /** What a call is for; stored as `llm_usage.feature`. Later: "chat", "ghost_text", "grading". */
-export type LlmFeature = "item_generation" | "explanation" | "note_check";
+export type LlmFeature =
+  "item_generation" | "explanation" | "note_triage" | "note_check" | "note_check_backup";
 
 /** A model object, never a bare id string, so its `modelId` can be priced and logged. */
 export type Model = Exclude<LanguageModel, string>;
@@ -19,11 +20,24 @@ export const MODEL_IDS: Record<LlmFeature, string> = {
   // Flash-lite: one passage, a short answer, and the student is waiting (about 2 s against
   // 20–60 s for flash when measured on 2026-12-31). The quote check guards the grounding.
   explanation: "gemini-3.5-flash-lite",
-  // Flash-lite: it reads the whole note, so input price and waiting time matter most.
-  note_check: "gemini-3.5-flash-lite",
+  // Flash-lite: it reads the whole note and returns only passage numbers, so input price rules.
+  note_triage: "gemini-3.5-flash-lite",
+  // Hydrogen: it judges only the marked passages, so quality rules. Measured on 2027-01-01: about
+  // 4 s for a short answer, against 32 s or more for Flash 3.5, 3.6 and 3.8 on the same key.
+  // Its free tier allows 5 calls a minute, and it can hang or answer "high demand" for minutes.
+  note_check: "gemini-4-hydrogen",
+  // Flash-lite, so a busy strong model never leaves the student waiting.
+  note_check_backup: "gemini-3.5-flash-lite",
 };
 
-/** The production model for a feature. Reads GOOGLE_GENERATIVE_AI_API_KEY when it is called. */
+/** Features on a strong model; they use GOOGLE_STRONG_API_KEY when it is set. */
+const STRONG: ReadonlySet<LlmFeature> = new Set<LlmFeature>(["note_check"]);
+
+/**
+ * The production model for a feature. Reads GOOGLE_GENERATIVE_AI_API_KEY when it is called, or
+ * GOOGLE_STRONG_API_KEY for a strong model, so the costlier model can be billed to its own project.
+ */
 export function defaultModel(feature: LlmFeature): Model {
-  return google(MODEL_IDS[feature]);
+  const apiKey = STRONG.has(feature) ? process.env.GOOGLE_STRONG_API_KEY?.trim() : undefined;
+  return (apiKey ? createGoogleGenerativeAI({ apiKey }) : google)(MODEL_IDS[feature]);
 }

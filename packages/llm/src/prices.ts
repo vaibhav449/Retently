@@ -21,6 +21,8 @@ const PRICES: Record<string, Price[]> = {
   // Not on the pricing page: requests for it are served by gemini-3.6-flash, so priced the same.
   "gemini-3.5-flash": GEMINI_3_6_FLASH,
   "gemini-3.5-flash-lite": [{ from: "2026-01-01", inputPerMTok: 0.3, outputPerMTok: 2.5 }],
+  // Checked 2027-01-01.
+  "gemini-4-hydrogen": [{ from: "2027-01-01", inputPerMTok: 1.5, outputPerMTok: 7.5 }],
 };
 
 export class UnknownModelPriceError extends Error {

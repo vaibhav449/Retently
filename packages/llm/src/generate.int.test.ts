@@ -140,6 +140,22 @@ describe("generateStructured", () => {
     expect(rows[0]).toMatchObject({ inputTokens: 1_000, outputTokens: 500 });
   });
 
+  it("gives up on a model that hangs, without retrying", async () => {
+    const userId = await seedUser();
+    const model = new MockLanguageModelV4({
+      modelId: "gemini-3.5-flash",
+      doGenerate: ({ abortSignal }) =>
+        new Promise((_, reject) => {
+          abortSignal?.addEventListener("abort", () => reject(abortSignal.reason as Error));
+        }),
+    });
+
+    await expect(
+      generateStructured(depsWith(model), { ...request(userId), timeoutMs: 20 }),
+    ).rejects.toThrow();
+    expect(model.doGenerateCalls).toHaveLength(1);
+  });
+
   it("refuses a model with no price before calling it", async () => {
     const userId = await seedUser();
     const model = mockModel(JSON.stringify({ answer: "x" }), "unpriced-model");
