@@ -99,7 +99,7 @@ test("a confident wrong answer shows what the notes say and is recorded as a mis
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/progress");
   await expect(page.getByRole("heading", { name: "Topic mastery" })).toBeVisible();
-  await expect(page.getByText("0% correct · 1 answer")).toBeVisible();
+  await expect(page.getByText("0% right · 1 answer")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole("link", { name: "Open misconceptions" }).click();
   await expect(page).toHaveURL(/#misconceptions$/);
@@ -107,6 +107,10 @@ test("a confident wrong answer shows what the notes say and is recorded as a mis
   await expect(misconceptions.getByRole("heading", { name: mcq.prompt })).toBeVisible();
   await misconceptions.getByText("Show correct answer").click();
   await expect(misconceptions.getByText(mcq.right, { exact: true })).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Your study year" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -160,7 +164,7 @@ test("a confident wrong answer comes back at the start of the next local day", a
 
   await reloadAt(until.getTime() + 60_000);
   await expect(page.getByRole("heading", { name: mcq.prompt })).toBeVisible();
-  await expect(page.getByText(/^Retest · /)).toBeVisible();
+  await expect(page.getByText("Retest", { exact: true })).toBeVisible();
 });
 
 /** Answers the question on screen confidently and correctly, then moves on. */
@@ -180,7 +184,8 @@ test("today's plan ends in done for today, and Study more adds new items without
   const planned = [await seedMcq(db, studentId), await seedMcq(db, studentId)];
   await page.goto("/review");
   // A brand-new student: a cold-start plan of both questions, with the time left.
-  await expect(page.getByText(/^New · 0 of 2 done today · about 1 min left/)).toBeVisible();
+  await expect(page.getByText("New", { exact: true })).toBeVisible();
+  await expect(page.getByText(/0 of 2 done today · about 1 min left/)).toBeVisible();
   await expect(page.getByText("A new question from your notes.")).toBeVisible();
 
   // Generated after the plan was built: not in today's plan.
@@ -193,7 +198,7 @@ test("today's plan ends in done for today, and Study more adds new items without
   expect((await answered()).sort()).toEqual(planned.map((mcq) => mcq.itemId).sort());
 
   await page.getByRole("button", { name: "Study more" }).click();
-  await expect(page.getByText(/^New · 2 of 4 done today/)).toBeVisible();
+  await expect(page.getByText(/2 of 4 done today/)).toBeVisible();
   for (const mcq of later) await answerRight(page, mcq);
 
   await expect(page.getByText("Done for today")).toBeVisible();

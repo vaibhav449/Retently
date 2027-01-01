@@ -79,7 +79,8 @@ async function fakeQueue(page: Page, status = 202) {
 /** Creates a note with some text and returns its source id, which the events name. */
 async function newNote(page: Page): Promise<string> {
   await page.goto("/notes");
-  await page.getByRole("button", { name: "New note" }).click();
+  // With no notes yet, the button is in the header and in the empty list below it.
+  await page.getByRole("button", { name: "New note" }).first().click();
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
   const id = page.url().split("/").pop();
   const editor = page.getByRole("textbox", { name: "Note" });

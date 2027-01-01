@@ -38,7 +38,8 @@ test("a student creates, renames and deletes a note", async ({ page, studentId }
   await page.goto("/notes");
   await expect(page.getByRole("heading", { name: "Start with a note" })).toBeVisible();
 
-  await page.getByRole("button", { name: "New note" }).click();
+  // With no notes yet, the button is in the header and in the empty list below it.
+  await page.getByRole("button", { name: "New note" }).first().click();
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
   const id = page.url().split("/").pop();
 
@@ -69,7 +70,8 @@ test("a student creates, renames and deletes a note", async ({ page, studentId }
 // Takes studentId, like every test here that opens /notes: the fixture is what signs the page in.
 test("a note's text is autosaved and survives a reload", async ({ page, studentId }) => {
   await page.goto("/notes");
-  await page.getByRole("button", { name: "New note" }).click();
+  // With no notes yet, the button is in the header and in the empty list below it.
+  await page.getByRole("button", { name: "New note" }).first().click();
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
   const id = page.url().split("/").pop();
 

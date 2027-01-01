@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect as baseExpect, type Browser, type Page, test } from "@playwright/test";
 import { createDb } from "@repo/db";
 
 // A duel between two browsers. The CI e2e job has no RabbitMQ, worker or model, so this stands in
@@ -10,6 +10,10 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is not set (apps/web/.env.local, or the CI job)");
 const { db, close } = createDb(databaseUrl);
 const made: string[] = [];
+// The dev server compiles a page on its first visit, which can take most of a minute.
+const STEP_MS = 60_000;
+const expect = baseExpect.configure({ timeout: STEP_MS });
+test.use({ actionTimeout: STEP_MS, navigationTimeout: STEP_MS });
 
 test.afterAll(async () => {
   await db.duel.deleteMany({ where: { players: { some: { userId: { in: made } } } } });
@@ -76,8 +80,9 @@ async function play(page: Page, { from = 1, right }: { from?: number; right: num
 }
 
 test("two students play a duel by link, and discuss it", async ({ browser, baseURL }) => {
-  // Two browsers and ten questions each: long on a CI runner, where pages compile on first use.
-  test.setTimeout(300_000);
+  // Two browsers, ten questions each, and a dozen routes that compile on first use: minutes on a
+  // slow computer. Every step has its own limit, so a real failure still shows early.
+  test.setTimeout(600_000);
   const asha = await student(browser, baseURL, "Asha Kumar");
 
   await asha.goto("/duels/new");
