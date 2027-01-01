@@ -4,20 +4,23 @@ Written 1 January 2027, 21:00. This covers only what is left. The design is in [
 
 ## Where we stand
 
-| Part                                                       | State                                                       |
-| ---------------------------------------------------------- | ----------------------------------------------------------- |
-| Friend duel, discussion room, Block and Report             | Built and tested, not committed                             |
-| "Find someone"                                             | Built, but matches only when the topic text is the same     |
-| Questions written and checked by OpenAI                    | Built and tested                                            |
-| Anurag's embeddings (`embedTexts()`, `gemini-embedding-2`) | Merged into `master` on GitHub at 18:20, not in this folder |
-| **Matching by meaning**                                    | **Not built: tonight's work**                               |
+Updated the same night, after step 4. Steps 1 to 4 are done; everything is committed on `feat/quiz-duel`, on Vaibhav's laptop only.
+
+| Step | State                                                                                                                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Done                                                                                                                                                                                        |
+| 2    | Done: Anurag's "Ask my notes" and two-pass note check are in the branch                                                                                                                     |
+| 3    | Done. Measured again on 56 topics: 31 of 31 same-topic pairs found, 1 wrong match in 1,509                                                                                                  |
+| 4    | Done with three test accounts and the real models: "process scheduling" found "CPU scheduling" with "Similar notes", the questions were ready in 43 seconds, and the two played and chatted |
+| 5    | Open                                                                                                                                                                                        |
+| 6    | Docs done; nothing is pushed                                                                                                                                                                |
 
 **At the end of the night:** a student who searches for "process scheduling" is offered someone waiting on "CPU scheduling", the person with the most similar note comes first, and a pull request is ready to merge.
 
 ## Three rules for tonight
 
 1. **Nothing is merged into `master` before the presentation.** The demo runs on Anurag's laptop from `master`. Opening a pull request is safe; merging it is not.
-2. **Save before merging.** Everything built so far exists only as uncommitted files in this folder. A bad merge could lose it.
+2. **Save before merging.** Uncommitted files can be lost in a bad merge.
 3. **Stop after step 4 if it gets late.** After step 4 the feature works. Steps 5 and 6 can wait until after the demo.
 
 ## The steps
@@ -69,7 +72,7 @@ The one wrong match was "binary search trees" with "BFS and DFS"; the one it mis
 **Build, in this order:**
 
 1. **Migration:** `duel_listings` gets `topic_vector vector(768)`, `note_vector vector(768)` and `embedding_model`, all allowed to be empty.
-2. **`packages/llm`:** a small `topicText()` next to Anurag's `queryText()`, holding the sentence-similarity form.
+2. **`packages/llm`:** a small `similarityText()` next to Anurag's `queryText()`, holding the sentence-similarity form.
 3. **Before the lock:** one `embedTexts()` call for the topic and, if a note is picked, its title, headings and opening text. It must happen before the database transaction starts, because nobody else can list a duel while that lock is held.
 4. **`compareAll()`:** two topics are the same when the text is equal **or** the similarity is at least 0.86. Notes get a similarity number. Vectors from a different model are ignored.
 5. **Ranking:** already uses both values. Open duels change from "longest wait first" to "closest topic first".
@@ -113,6 +116,6 @@ Nine tests (notes, generate and review) have failed on `master` since the redesi
 
 ## What we need from you
 
-1. **Permission to commit locally.** You said not to commit for now. Step 2 isn't safe without it. Nothing is pushed until step 6.
+1. **Permission to commit locally.** Given.
 2. **Ten minutes at step 4,** to play a duel yourself and say what feels wrong.
 3. **Permission to push and open the pull request** at step 6.

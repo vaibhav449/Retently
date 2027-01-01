@@ -1,10 +1,10 @@
 # Quiz duel: implementation plan
 
-Written 2027-01-01. Status: Stages 1 and 2 are built, and Stage 3 except matching by meaning, on the branch `feat/quiz-duel`; not merged. Owner: Vaibhav. Files that Anurag owns, or that we own together, are listed in §12.
+Written 2027-01-01. Status: all three stages are built on the branch `feat/quiz-duel`; not merged. Owner: Vaibhav. Files that Anurag owns, or that we own together, are listed in §12.
 
 ## 0. As built: what differs from this plan
 
-**Where embeddings go.** One function, `compareAll()` in `packages/duels/src/similarity.ts`. Today two topics match when their text is the same, ignoring capitals, spaces and punctuation, and nothing is known about the notes. With embeddings it returns "above the threshold" for the topics and a number for the notes; ranking, filters, listing and joining already use both. It also needs: vectors on `duel_listings` (the table has no vector columns yet), D-G5 agreed, and the threshold from §10 set on real topics. The search card does not show note similarity until then.
+**Matching by meaning** is built on Anurag's `embedTexts()`. `meaning.ts` in `packages/duels` turns the topic and the picked note into vectors with one call, `saveMeaning()` keeps them on `duel_listings`, and `compareAll()` in `similarity.ts` compares a search with the waiting list. Two topics are the same when their text is equal or their similarity is at least 0.86. The numbers behind the limits are in §10.
 
 **Duels use OpenAI; the rest of the app stays on Gemini.** Vaibhav decided this on 1 January 2027, because the free Gemini tier allows 20 calls a day to `gemini-3.6-flash` for the whole app and a duel takes two to six. `gpt-6.1-terra` writes and checks the questions, and `gpt-6-luna` checks a topic. The key is `LLM_API_KEY`, in the worker and in web. The worker's last attempt uses Gemini, and so does every call when the key is not set, so nobody needs an OpenAI key to work on the app. OpenAI is told not to store the calls (`store: false`), because they can contain a student's notes.
 
@@ -16,7 +16,9 @@ Written 2027-01-01. Status: Stages 1 and 2 are built, and Stage 3 except matchin
 - Listing a duel can answer "someone suitable just started waiting" instead of creating one.
 - The topic check runs in the web app, so web needs the same two keys as the worker. Without an answer from the model the duel is not listed; friend duels are not checked.
 - The room has no "Leave" button. Block closes it for both.
-- `npm run eval:duels` is the question-quality check, and `npm run reports --workspace @repo/duels` lists what players reported.
+- The search card says "Similar notes" when two notes are close, and nothing otherwise. The number never leaves the server.
+- A call with a time limit is not retried any more, which is Anurag's rule for the note check. `generateStructured()` has a `retries` option for that, and duels set it to 2.
+- `npm run eval:duels` is the question-quality check, `npm run eval:topics` measures the two limits for matching, and `npm run reports --workspace @repo/duels` lists what players reported.
 
 ## 1. What we are building
 
@@ -396,26 +398,28 @@ A student without a note gets "Play now" automatically.
 
 ### Does topic matching work?
 
-We tested `gemini-embedding-001` with 768 dimensions on 1 January 2027, on 36 short texts.
+We measured `gemini-embedding-2`, the model Anurag's passages use, with 768 dimensions on 1 January 2027: 56 typed topics, which make 31 same-topic pairs and 1,509 other pairs. Each text goes in as `task: sentence similarity | query: <topic>`, because that form kept the two groups further apart than the topic alone.
 
-| Pairs                                                                              | Similarity  |
-| ---------------------------------------------------------------------------------- | ----------- |
-| The same topic in other words, including typos ("OS scheduling", "CPU scheduling") | 0.848–0.989 |
-| Different topics in one subject                                                    | 0.782–0.865 |
-| Unrelated topics                                                                   | 0.744–0.805 |
+| Limit 0.86                                             | Result     |
+| ------------------------------------------------------ | ---------- |
+| Same topic in other words, found                       | 31 of 31   |
+| Different topics, wrongly matched                      | 1 of 1,509 |
+| The wrong one: "binary search trees" and "BFS and DFS" | 0.875      |
 
-A threshold of 0.87 accepted 11 of the 12 same-topic pairs and none of the 10 pairs from one subject. The threshold was chosen on these same texts, so expect more mistakes in real use. Before Stage 3 ships, label at least 150 pairs of topics that students typed in Stage 1 and set it again. A wrong match does little harm, because the student always sees the topic before joining.
+The limit was chosen on these same topics, so expect more mistakes in real use. Once students have typed about 150 pairs of topics, label them and set it again. A wrong match does little harm, because the student always sees the topic before joining.
 
-In one trial, a CPU scheduling lecture was clearly closest to the operating systems note. That is too little to call note matching proven.
+**Notes.** Halves of five notes, given different titles, had similarities of 0.793 to 0.895 with their other half; notes on different subjects stayed at 0.771 or below. The label "Similar notes" therefore starts at 0.78. Five notes are too few to call this proven, and the label only informs: it never decides who can be matched.
+
+Run `npm run eval:topics` after a change of model or limit. It uses the free tier's 100 texts a minute, so wait a minute between two runs.
 
 ### Build details
 
 - **Table `duel_listings`:** `duel_id`, `user_id`, `topic_vector vector(768)`, `note_vector vector(768)` or null, `embedding_model`, `listed_at`. The row is deleted when someone joins or the duel is cancelled. A plain scan is fast enough, so no vector index is needed.
 - **Two people searching at the same moment** could both see an empty list and both start waiting. Listing therefore takes a short database lock and searches once more before it adds the row.
 - **Strangers see topics,** so a quick model call checks a topic before it is listed.
-- **If the embedding call fails,** the search falls back to the same topic text and the open list.
-- **Cost:** the peer-matching plan lists `gemini-embedding-001` at $0.15 per million tokens, so a search costs a tiny fraction of a cent. In the test the SDK reported no token count for embeddings, so cost logging must estimate it from the text length.
-- **Model:** this is the D-G5 recommendation, which Anurag owns. Agree on it before the first vector is stored.
+- **If the embedding call fails,** takes more than 8 seconds or the daily budget is used up, the search falls back to equal topic text and the open list.
+- **Cost and time:** about $0.00002 and 0.7 to 1 second a search, almost all of it the embedding call.
+- **Model:** `gemini-embedding-2` with 768 dimensions, as Anurag chose for the passages. Each row names its model, and vectors of different models are never compared.
 
 ## 11. Build order
 
@@ -467,11 +471,11 @@ Flag these in the pull request description.
 | ------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------- |
 | `packages/db` schema and migration                                        | Both   | Four tables, and relations on `User` and `Source`                             |
 | `packages/contracts`                                                      | Both   | `duel.ts`, one job, one event                                                 |
-| `packages/llm`: `models.ts`, `generate.ts`                                | Anurag | Two feature names; an optional time limit per call, because one call can hang |
+| `packages/llm`: `models.ts`, `generate.ts`                                | Anurag | Three feature names; `retries`, for calls with a time limit; OpenAI for duels |
 | `packages/ingest`: `index.ts`                                             | Anurag | Export `loadDrafts`                                                           |
 | `apps/web`: `proxy.ts`, login and signup                                  | Anurag | `?next=`                                                                      |
 | `apps/web`: `sections.ts`, `nav-links.tsx`, `globals.css`, the Today page | Anurag | The Duels section and the "your turn" card                                    |
-| `packages/llm`: `embedTexts()` (Stage 3)                                  | Anurag | Shared with chunk embeddings                                                  |
+| `packages/llm`: `embed.ts`                                                | Anurag | `similarityText()`, the form for comparing two short texts                    |
 
 ## 13. Risks
 
@@ -489,7 +493,7 @@ Flag these in the pull request description.
 
 1. **For Vaibhav, before Stage 3:** when nobody is waiting, are the three choices in §10 right? Recommended as written.
 2. **For the faculty, before 18 January:** may study participants play duels? Their review schedule is not touched, but a duel is extra practice on the same topics.
-3. **For Anurag, before Stage 3:** confirm the embedding model and its 768 dimensions (D-G5).
+3. **For Anurag:** review the shared files in §12, above all `generate.ts` and `models.ts`.
 
 ## Later, not in this plan
 
