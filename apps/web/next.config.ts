@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   // standalone build, instead of a bundled copy.
   // unpdf (PDF upload) loads pdf.js's own modules at run time, which a bundle would break.
   serverExternalPackages: ["amqplib", "unpdf"],
+  // Only for `next dev`. With this cache (Next 16.4.2) a signed-in page reloads itself about twice a
+  // second after the dev server is restarted. Try removing this after a Next upgrade.
+  experimental: { turbopackFileSystemCacheForDev: false },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
