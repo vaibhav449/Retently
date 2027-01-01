@@ -16,6 +16,7 @@
   --color-today: var(--today);
   --color-notes: var(--notes);
   --color-review: var(--review);
+  --color-duels: var(--duels);
   --color-exams: var(--exams);
   --color-progress: var(--progress);
   --color-evaluation: var(--evaluation);
@@ -86,6 +87,7 @@
   --today: #4f46e5;
   --notes: #d97706;
   --review: #7c3aed;
+  --duels: #4d7c0f;
   --exams: #ea580c;
   --progress: #0d9488;
   --evaluation: #db2777;
@@ -140,6 +142,7 @@
   --today: #8b8cff;
   --notes: #fbbf24;
   --review: #a78bfa;
+  --duels: #a3e635;
   --exams: #fb923c;
   --progress: #2dd4bf;
   --evaluation: #f472b6;

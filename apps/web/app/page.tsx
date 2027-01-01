@@ -1,4 +1,6 @@
+import type { DuelSummary } from "@repo/contracts";
 import { itemsReadableBy } from "@repo/db";
+import { listDuels } from "@repo/duels";
 import { DEFAULT_QUEUE, listExams, userRevisionSettings } from "@repo/revision";
 import {
   ArrowRight,
@@ -11,6 +13,7 @@ import {
   NotebookPen,
   RotateCcw,
   Sparkles,
+  Swords,
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -23,10 +26,13 @@ import { ReviewBudget } from "@/components/review-budget";
 import { loadActivity } from "@/lib/activity";
 import { coverHue } from "@/lib/cover";
 import { getDb } from "@/lib/db";
+import { duelDeps } from "@/lib/duels";
 import { pageExamDeps } from "@/lib/exams";
 import { hue } from "@/lib/sections";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { RefreshOnDuelUpdates } from "./duels/refresh-on-updates";
+import { summaryLine } from "./duels/text";
 import { daysLeftLabel, examDateLabel } from "./exams/format";
 
 export default function Home() {
@@ -54,7 +60,7 @@ async function Dashboard() {
   const db = getDb();
   const now = new Date();
   const settings = await userRevisionSettings(db, user.id, DEFAULT_QUEUE);
-  const [notes, notesCount, questions, reviews, { exams }, activity] = await Promise.all([
+  const [notes, notesCount, questions, reviews, { exams }, activity, duels] = await Promise.all([
     db.document.findMany({
       where: { ownerId: user.id },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
@@ -66,6 +72,7 @@ async function Dashboard() {
     db.reviewLog.count({ where: { userId: user.id, context: "solo" } }),
     listExams(user.id, { includePast: false }, pageExamDeps()),
     loadActivity(db, user.id, settings.timeZone, now),
+    listDuels(duelDeps(), user.id),
   ]);
   const nextExam = exams[0];
   const [minBudget, maxBudget] = DEFAULT_QUEUE.budgetBoundsSec;
@@ -172,6 +179,8 @@ async function Dashboard() {
           </div>
         )}
       </section>
+
+      <DuelsWaiting duels={duels.your_turn} />
 
       <section aria-label="Study totals" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat icon={Flame} color="var(--exams)" label="Day streak" value={activity.streak} />
@@ -316,6 +325,53 @@ async function Dashboard() {
           </section>
         </div>
       </div>
+    </>
+  );
+}
+
+/** Duels that wait for the student. Nothing at all when there are none. */
+function DuelsWaiting({ duels }: { duels: DuelSummary[] }) {
+  const shown = duels.slice(0, 3);
+  return (
+    <>
+      <RefreshOnDuelUpdates />
+      {shown.length > 0 && (
+        <section className="study-panel flex flex-col gap-3" aria-labelledby="duels-heading">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="study-icon" style={hue("var(--duels)")}>
+                <Swords aria-hidden className="size-4.5" />
+              </span>
+              <h2 id="duels-heading" className="font-display text-xl font-bold">
+                Your turn to duel
+              </h2>
+            </div>
+            <Link
+              className="text-(--hue) text-sm font-semibold hover:underline"
+              style={hue("var(--duels)")}
+              href="/duels"
+            >
+              All duels
+            </Link>
+          </div>
+          <ul className="divide-y">
+            {shown.map((duel) => (
+              <li key={duel.id}>
+                <Link
+                  href={`/duels/${duel.id}`}
+                  className="group flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-2.5 text-sm"
+                >
+                  <span className="min-w-0 truncate font-semibold group-hover:underline">
+                    {duel.topic}
+                    {duel.opponent && ` vs ${duel.opponent}`}
+                  </span>
+                  <span className="text-muted-foreground">{summaryLine(duel)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

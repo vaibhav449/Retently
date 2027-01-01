@@ -43,6 +43,11 @@ services:
       # "Generate questions" publishes a job here. No depends_on: the site starts without the
       # broker, and a click while it is down answers 503.
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?}:${RABBITMQ_PASSWORD:?}@rabbitmq:5672
+      # The same three as the worker. Web calls Gemini itself for "Explain from my notes", and
+      # OpenAI to check a duel's topic before strangers see it.
+      GOOGLE_GENERATIVE_AI_API_KEY: ${GOOGLE_GENERATIVE_AI_API_KEY:?set GOOGLE_GENERATIVE_AI_API_KEY in .env}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_DAILY_BUDGET_USD: ${LLM_DAILY_BUDGET_USD:-0.50}
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,6 +69,8 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?}:${RABBITMQ_PASSWORD:?}@rabbitmq:5672
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       GOOGLE_GENERATIVE_AI_API_KEY: ${GOOGLE_GENERATIVE_AI_API_KEY:?set GOOGLE_GENERATIVE_AI_API_KEY in .env (the worker generates questions with Gemini)}
+      # OpenAI, for duel questions. Without it Gemini writes them.
+      LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_DAILY_BUDGET_USD: ${LLM_DAILY_BUDGET_USD:-0.50}
     depends_on:
       rabbitmq:

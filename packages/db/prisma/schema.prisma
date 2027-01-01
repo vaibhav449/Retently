@@ -46,6 +46,17 @@ model User {
   exams            Exam[]
   explanations     Explanation[]
 
+  duelPlayers     DuelPlayer[]
+  duelAnswers     DuelAnswer[]
+  discussions     DuelDiscussion[]
+  conversations   ConversationMember[]
+  messages        Message[]
+  blocksMade      PeerBlock[]          @relation("blocker")
+  blocksReceived  PeerBlock[]          @relation("blocked")
+  reportsMade     PeerReport[]         @relation("reporter")
+  reportsReceived PeerReport[]         @relation("reported")
+  duelListings    DuelListing[]
+
   @@map("users")
 }
 
@@ -138,11 +149,13 @@ model Source {
   title      String
   createdAt  DateTime   @default(now()) @map("created_at")
 
-  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  document Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  document Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
   chunks   Chunk[]
   pages    PdfPage[]
   checks   PassageCheck[]
+
+  duelPlayers DuelPlayer[]
 
   @@index([ownerId])
   @@map("sources")
@@ -413,6 +426,301 @@ model Exam {
 
   @@index([userId, examDate], map: "exams_user")
   @@map("exams")
+}
+
+// ─── Quiz duels (Vaibhav) ────────────────────────────────────────────────────
+// packages/docs/features/quiz-duel/IMPLEMENTATION_PLAN.md. Duel answers never touch review_log or
+// card_state: they live and are scored here.
+
+enum DuelDifficulty {
+  easy
+  medium
+  hard
+}
+
+enum DuelPurpose {
+  fun
+  exam
+}
+
+enum DuelStatus {
+  waiting
+  writing
+  ready
+  failed
+  finished
+  cancelled
+}
+
+enum DuelOutcome {
+  win
+  draw
+  walkover
+  no_contest
+}
+
+/// Ten questions, two players, each in their own time. The creator is the player in slot 1. The
+/// migration adds CHECKs: an exam exactly when purpose = exam, an outcome exactly when finished, a
+/// winner exactly for a win or a walkover.
+model Duel {
+  id                 String         @id @default(uuid()) @db.Uuid
+  /// In the invitation link: 8 characters, never reused.
+  code               String         @unique
+  topic              String
+  difficulty         DuelDifficulty
+  purpose            DuelPurpose
+  /// From EXAM_KEYS in packages/contracts.
+  examKey            String?        @map("exam_key")
+  /// Typed by the student; set only when exam_key = 'other'.
+  examName           String?        @map("exam_name")
+  secondsPerQuestion Int            @map("seconds_per_question") @db.SmallInt
+  status             DuelStatus
+  /// Why writing failed: unavailable, topic_refused or budget.
+  failure            String?
+  /// How often writing was asked for, so "Try again" is limited.
+  writeRequests      Int            @default(0) @map("write_requests") @db.SmallInt
+  writeRequestedAt   DateTime?      @map("write_requested_at")
+  createdAt          DateTime       @map("created_at")
+  joinBy             DateTime       @map("join_by")
+  /// Set once the opponent has joined and the questions are ready.
+  playBy             DateTime?      @map("play_by")
+  finishedAt         DateTime?      @map("finished_at")
+  outcome            DuelOutcome?
+  winnerSlot         Int?           @map("winner_slot") @db.SmallInt
+
+  players     DuelPlayer[]
+  questions   DuelQuestion[]
+  discussions DuelDiscussion[]
+  listing     DuelListing?
+
+  @@map("duels")
+}
+
+model DuelPlayer {
+  duelId     String    @map("duel_id") @db.Uuid
+  userId     String    @map("user_id")
+  /// 1 = the creator, 2 = the opponent. The unique key lets only one person take slot 2.
+  slot       Int       @db.SmallInt
+  /// The note or PDF this player picked. Null when none was, or when it was deleted.
+  sourceId   String?   @map("source_id") @db.Uuid
+  joinedAt   DateTime  @map("joined_at")
+  /// When this player's last question was answered or timed out.
+  finishedAt DateTime? @map("finished_at")
+
+  duel   Duel    @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source Source? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@id([duelId, userId])
+  @@unique([duelId, slot])
+  @@index([userId, joinedAt])
+  @@index([sourceId])
+  @@map("duel_players")
+}
+
+model DuelQuestion {
+  id             String    @id @default(uuid()) @db.Uuid
+  duelId         String    @map("duel_id") @db.Uuid
+  /// 1 to 10: both players see the same order.
+  position       Int       @db.SmallInt
+  /// Whose note it was written from. Null for a general question.
+  fromSlot       Int?      @map("from_slot") @db.SmallInt
+  prompt         String
+  /// [{ "id": uuid, "text": string }], already shuffled, like items.options.
+  options        Json
+  answerOptionId String    @map("answer_option_id") @db.Uuid
+  explanation    String
+  /// Set when both players marked it as wrong: it no longer counts.
+  voidedAt       DateTime? @map("voided_at")
+
+  duel        Duel             @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  answers     DuelAnswer[]
+  discussions DuelDiscussion[]
+  messages    Message[]
+
+  @@unique([duelId, position])
+  @@map("duel_questions")
+}
+
+/// One player's turn at one question. Created when the question is shown, which starts the clock.
+model DuelAnswer {
+  questionId  String    @map("question_id") @db.Uuid
+  userId      String    @map("user_id")
+  presentedAt DateTime  @map("presented_at")
+  /// Null while the question is open.
+  answeredAt  DateTime? @map("answered_at")
+  /// Null after a timeout.
+  optionId    String?   @map("option_id") @db.Uuid
+  correct     Boolean?
+  /// Measured on the server; a timeout counts as the full limit.
+  latencyMs   Int?      @map("latency_ms")
+  /// Set when this player marked the question as wrong.
+  flaggedAt   DateTime? @map("flagged_at")
+
+  question DuelQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, userId])
+  @@index([userId])
+  @@map("duel_answers")
+}
+
+/// The waiting list: a duel whose creator asked for an opponent. Deleted when someone joins or the
+/// duel is cancelled. Embeddings of the topic and the note belong here once their model is agreed
+/// (D-G5); until then topics match by text.
+model DuelListing {
+  duelId   String   @id @map("duel_id") @db.Uuid
+  userId   String   @map("user_id")
+  /// The topic in a form two students' spellings share: lower case, single spaces, no punctuation.
+  topicKey String   @map("topic_key")
+  listedAt DateTime @map("listed_at")
+
+  duel Duel @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([listedAt])
+  @@map("duel_listings")
+}
+
+// ─── Discussion rooms, chat and safety (Vaibhav) ─────────────────────────────
+
+enum DiscussionStatus {
+  invited
+  accepted
+  declined
+  expired
+}
+
+/// An invitation to talk about one subject after a duel. Accepting it opens the conversation.
+/// One per player per duel; the migration allows only one live (invited or accepted) at a time.
+model DuelDiscussion {
+  id          String           @id @default(uuid()) @db.Uuid
+  duelId      String           @map("duel_id") @db.Uuid
+  inviterId   String           @map("inviter_id")
+  subject     String
+  /// The question the subject came from, if any.
+  questionId  String?          @map("question_id") @db.Uuid
+  status      DiscussionStatus
+  createdAt   DateTime         @map("created_at")
+  respondBy   DateTime         @map("respond_by")
+  respondedAt DateTime?        @map("responded_at")
+
+  duel         Duel          @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  inviter      User          @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+  question     DuelQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  conversation Conversation?
+
+  @@unique([duelId, inviterId])
+  @@index([inviterId])
+  @@map("duel_discussions")
+}
+
+/// A private chat of two people. For now every one belongs to a duel discussion; peer matching
+/// will let it belong to a connection instead.
+model Conversation {
+  id            String    @id @default(uuid()) @db.Uuid
+  discussionId  String    @unique @map("discussion_id") @db.Uuid
+  /// The newest message's `seq`. Taken under this row's lock, so messages are numbered in the
+  /// order they commit and a client that has n can ask for everything after n.
+  lastSeq       Int       @default(0) @map("last_seq")
+  createdAt     DateTime  @map("created_at")
+  lastMessageAt DateTime? @map("last_message_at")
+
+  discussion DuelDiscussion       @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  members    ConversationMember[]
+  messages   Message[]
+
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String @map("conversation_id") @db.Uuid
+  userId         String @map("user_id")
+  /// Messages up to this `seq` were on this member's screen.
+  lastReadSeq    Int    @default(0) @map("last_read_seq")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+/// Stored as plain text: the privacy notice has to say so.
+model Message {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  seq            Int
+  senderId       String   @map("sender_id")
+  /// Minted by the client, so a retried send finds its first copy.
+  clientMsgId    String   @map("client_msg_id") @db.Uuid
+  body           String
+  /// The duel question this message is about, if one was attached.
+  questionId     String?  @map("question_id") @db.Uuid
+  createdAt      DateTime @map("created_at")
+
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  question     DuelQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+
+  @@unique([conversationId, seq])
+  @@unique([senderId, clientMsgId])
+  @@index([senderId, createdAt])
+  @@map("messages")
+}
+
+/// One person does not want to meet another again. Applies both ways.
+model PeerBlock {
+  blockerId String   @map("blocker_id")
+  blockedId String   @map("blocked_id")
+  createdAt DateTime @map("created_at")
+
+  blocker User @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("peer_blocks")
+}
+
+enum ReportReason {
+  spam
+  harassment
+  sexual_content
+  hate
+  fake_profile
+  appears_underage
+  other
+}
+
+enum ReportStatus {
+  open
+  actioned
+  dismissed
+}
+
+model PeerReport {
+  id         String       @id @default(uuid()) @db.Uuid
+  /// Null once the reporter deleted their account.
+  reporterId String?      @map("reporter_id")
+  reportedId String       @map("reported_id")
+  reason     ReportReason
+  details    String?
+  /// A copy of what was reported, so the evidence survives later changes.
+  snapshot   Json
+  status     ReportStatus @default(open)
+  createdAt  DateTime     @map("created_at")
+  resolvedAt DateTime?    @map("resolved_at")
+
+  reporter User? @relation("reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reported User  @relation("reported", fields: [reportedId], references: [id], onDelete: Cascade)
+
+  @@index([reporterId, createdAt])
+  @@index([reportedId, createdAt])
+  @@index([status, createdAt])
+  @@map("peer_reports")
 }
 
 // ─── LLM cost tracking ───────────────────────────────────────────────────────

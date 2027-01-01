@@ -13,6 +13,7 @@ export {
   type IngestDeps,
   type IngestResult,
   ingestSource,
+  loadDrafts,
   MAX_CHUNKS_PER_RUN,
 } from "./ingest";
 export { buildMcqItem, MCQ_INSTRUCTIONS, type McqDraft, mcqDraftSchema, mcqPrompt } from "./mcq";

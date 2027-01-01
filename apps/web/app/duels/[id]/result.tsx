@@ -1,0 +1,185 @@
+"use client";
+
+import type { Duel, DuelResultQuestion } from "@repo/contracts";
+import { Check, Flag, Hourglass, Minus, Trophy, X } from "lucide-react";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { hue } from "@/lib/sections";
+import { cn } from "@/lib/utils";
+import { LocalTime } from "../local-time";
+import { DUEL_HUE } from "../parts";
+import { duration, outcomeDetail, outcomeTitle } from "../text";
+import { type Act, ActionButton } from "./action";
+import { Options } from "./play";
+
+/** Who won and why, or the reader's own score while the opponent still plays. */
+export function Result({ duel }: { duel: Duel }) {
+  const { you, opponent, outcome } = duel;
+  const name = opponent?.name ?? "Your opponent";
+  const won = outcome === "won" || outcome === "won_walkover";
+  return (
+    <section
+      className="study-panel flex flex-col items-center gap-3 py-8 text-center"
+      aria-live="polite"
+    >
+      <span
+        className="study-icon size-14 rounded-2xl"
+        style={hue(won ? DUEL_HUE : outcome ? "var(--unsure)" : "var(--today)")}
+      >
+        {outcome ? (
+          <Trophy aria-hidden className="size-6" />
+        ) : (
+          <Hourglass aria-hidden className="size-6" />
+        )}
+      </span>
+      <h2 className="font-display text-3xl leading-tight font-bold">
+        {outcome ? outcomeTitle(outcome, name) : `You got ${you.score} of 10 right.`}
+      </h2>
+      <p className="text-muted-foreground max-w-md text-sm">
+        {outcome ? (
+          outcomeDetail(outcome, you, opponent)
+        ) : opponent ? (
+          <>
+            It took you {duration(you.total_ms)}. {name} has answered {opponent.answered} of 10
+            {duel.play_by && (
+              <>
+                {" "}
+                and has until <LocalTime iso={duel.play_by} />
+              </>
+            )}
+            .
+          </>
+        ) : (
+          <>
+            It took you {duration(you.total_ms)}. Whoever joins by <LocalTime iso={duel.join_by} />{" "}
+            plays the same ten questions.
+          </>
+        )}
+      </p>
+      <Link href="/duels/new" className={buttonVariants({ variant: "outline" })}>
+        Start another duel
+      </Link>
+    </section>
+  );
+}
+
+const FROM: Record<DuelResultQuestion["from"], (opponent: string) => string> = {
+  you: () => "From your note",
+  opponent: (opponent) => `From ${opponent}'s note`,
+  general: () => "General question",
+};
+
+/** All ten questions with both answers, once the reader may see them. */
+export function Questions({ duel, act }: { duel: Duel; act: Act }) {
+  if (!duel.results) return null;
+  const opponent = duel.opponent?.name ?? "them";
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="questions-heading">
+      <h2 id="questions-heading" className="font-display text-xl font-bold">
+        The ten questions
+      </h2>
+      <ol className="flex flex-col gap-2">
+        {duel.results.map((question) => (
+          <li key={question.id}>
+            <ResultQuestion question={question} opponent={opponent}>
+              {question.flagged_by_you ? (
+                <p className="text-muted-foreground text-sm">
+                  {question.voided
+                    ? "You both marked this one as wrong, so it doesn't count."
+                    : "You marked this one as wrong. If your opponent does too, it won't count."}
+                </p>
+              ) : (
+                <ActionButton
+                  label="This answer is wrong"
+                  onClick={() => act(`questions/${question.id}/flag`)}
+                />
+              )}
+            </ResultQuestion>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** One question, folded up: who got it right, and inside it the answers and the explanation. */
+export function ResultQuestion({
+  question,
+  opponent,
+  open,
+  children,
+}: {
+  question: DuelResultQuestion;
+  opponent: string;
+  open?: boolean;
+  children?: React.ReactNode;
+}) {
+  const { yours, theirs } = question;
+  return (
+    <details open={open} className="bg-card group rounded-xl border">
+      <summary className="flex cursor-pointer list-none items-start gap-3 rounded-xl px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="text-muted-foreground w-5 shrink-0 pt-px text-sm font-bold tabular-nums">
+          {question.position}
+        </span>
+        <span
+          className={cn(
+            "min-w-0 flex-1 text-sm font-medium break-words",
+            question.voided && "text-muted-foreground line-through",
+          )}
+        >
+          {question.prompt}
+        </span>
+        <AnswerMark who="You" answer={yours} />
+        <AnswerMark who={opponent} answer={theirs} />
+      </summary>
+      <div className="flex flex-col gap-3 border-t px-4 py-4">
+        <Options
+          question={question}
+          mark={(id) =>
+            id === question.answer_option_id ? "right" : id === yours?.option_id ? "wrong" : null
+          }
+          disabled
+        />
+        <p className="text-sm leading-relaxed">{question.explanation}</p>
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span>{FROM[question.from](opponent)}</span>
+          {yours && <span>You: {duration(yours.latency_ms)}</span>}
+          {theirs && (
+            <span>
+              {opponent}: {duration(theirs.latency_ms)}
+            </span>
+          )}
+          {question.voided && (
+            <span className="text-fading flex items-center gap-1 font-semibold">
+              <Flag aria-hidden className="size-3" /> Doesn&apos;t count
+            </span>
+          )}
+        </p>
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function AnswerMark({ who, answer }: { who: string; answer: { correct: boolean } | null }) {
+  const Icon = answer === null ? Minus : answer.correct ? Check : X;
+  const text = answer === null ? "no answer yet" : answer.correct ? "right" : "wrong";
+  return (
+    <span
+      title={`${who}: ${text}`}
+      className={cn(
+        "grid size-6 shrink-0 place-items-center rounded-full",
+        answer === null
+          ? "bg-muted text-muted-foreground"
+          : answer.correct
+            ? "bg-solid/15 text-solid"
+            : "bg-fading/15 text-fading",
+      )}
+    >
+      <Icon aria-hidden className="size-3.5" />
+      <span className="sr-only">
+        {who}: {text}.
+      </span>
+    </span>
+  );
+}

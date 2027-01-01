@@ -1,4 +1,11 @@
-import { assertTopology, type Job, publishJob } from "@repo/messaging";
+import type { DuelGenerateJob } from "@repo/contracts";
+import {
+  assertTopology,
+  type Job,
+  publishEvent,
+  publishJob,
+  type UserEvent,
+} from "@repo/messaging";
 import { type ChannelModel, type ConfirmChannel, connect, type SocketOptions } from "amqplib";
 import { getJobsEnv } from "./env";
 
@@ -11,6 +18,8 @@ export const CONNECTION_NAME = "web jobs";
 export interface JobsPublisher {
   /** Publishes the job and waits for the broker's confirm. Rejects on any failure. */
   publish(job: Job): Promise<void>;
+  /** Tells one user's open pages something, through realtime. Rejects on any failure. */
+  tell(userId: string, event: UserEvent): Promise<void>;
   /** Closes the connection; the next publish opens a new one. */
   close(): Promise<void>;
 }
@@ -75,6 +84,10 @@ export function createJobsPublisher(url: () => string, open: Connect = connect):
       const { channel } = await get();
       await publishJob(channel, job);
     },
+    tell: async (userId, event) => {
+      const { channel } = await get();
+      await publishEvent(channel, userId, event);
+    },
     close: async () => {
       const closing = current;
       current = null;
@@ -88,8 +101,22 @@ export function createJobsPublisher(url: () => string, open: Connect = connect):
 // kept on globalThis to avoid a new connection on every edit.
 const globalForJobs = globalThis as { retentlyJobs?: JobsPublisher };
 
+function shared(): JobsPublisher {
+  globalForJobs.retentlyJobs ??= createJobsPublisher(() => getJobsEnv().RABBITMQ_URL);
+  return globalForJobs.retentlyJobs;
+}
+
 /** Server only. Publishes an `ingest.requested` job through the process's shared connection. */
 export function publishIngestJob(job: Job): Promise<void> {
-  globalForJobs.retentlyJobs ??= createJobsPublisher(() => getJobsEnv().RABBITMQ_URL);
-  return globalForJobs.retentlyJobs.publish(job);
+  return shared().publish(job);
+}
+
+/** Server only. Asks the worker to write a duel's questions. */
+export function publishDuelJob(job: DuelGenerateJob): Promise<void> {
+  return shared().publish(job);
+}
+
+/** Server only. Sends one user's open pages an event. */
+export function tellUser(userId: string, event: UserEvent): Promise<void> {
+  return shared().tell(userId, event);
 }

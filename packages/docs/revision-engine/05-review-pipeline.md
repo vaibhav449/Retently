@@ -472,6 +472,8 @@ sequenceDiagram
 
 ## 9. Duels through the same function
 
+> **Changed on 2027-01-01 (D-67):** duels were built without this. Their answers stay in `duel_answers` and never reach `recordReview()`; see the [quiz-duel plan](../features/quiz-duel/IMPLEMENTATION_PLAN.md). The text below is the earlier design.
+
 The duel server (Vaibhav's `apps/realtime`) calls `recordReview({ context: 'duel', confidence: null, ... })`.
 
 - `reviewId` is generated **server-side** (there is no client token), latency is server-measured from "question sent" to "answer received".

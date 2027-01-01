@@ -140,6 +140,22 @@ describe("generateStructured", () => {
     expect(rows[0]).toMatchObject({ inputTokens: 1_000, outputTokens: 500 });
   });
 
+  it("asks OpenAI not to store the call, and passes the thinking level to either provider", async () => {
+    const userId = await seedUser();
+    const model = mockModel(JSON.stringify({ answer: "Mitochondrion" }));
+
+    await generateStructured(depsWith(model), request(userId));
+    await generateStructured(depsWith(model), { ...request(userId), thinking: "low" });
+
+    expect(model.doGenerateCalls.map((call) => call.providerOptions)).toEqual([
+      { openai: { store: false } },
+      {
+        google: { thinkingConfig: { thinkingLevel: "low" } },
+        openai: { store: false, reasoningEffort: "low" },
+      },
+    ]);
+  });
+
   it("refuses a model with no price before calling it", async () => {
     const userId = await seedUser();
     const model = mockModel(JSON.stringify({ answer: "x" }), "unpriced-model");

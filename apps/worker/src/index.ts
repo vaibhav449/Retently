@@ -3,7 +3,7 @@ import type { HealthResponse } from "@repo/contracts";
 import { createDb } from "@repo/db";
 import { defaultModel } from "@repo/llm";
 import { assertTopology, connectWithRetry, QUEUES } from "@repo/messaging";
-import { startIngestWorker } from "./app";
+import { startDuelWorker, startIngestWorker, type WorkerDeps } from "./app";
 import { type Env, loadEnv } from "./env";
 
 // Checked before anything connects: without a model key every job would only be parked.
@@ -13,6 +13,9 @@ try {
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
+}
+if (!env.LLM_API_KEY) {
+  console.warn("LLM_API_KEY (OpenAI) is not set: duel questions are written with Gemini");
 }
 const startedAt = Date.now();
 let shuttingDown = false;
@@ -29,26 +32,31 @@ connection.on("close", () => {
   process.exit(1);
 });
 
-// A confirm channel, so a follow-up, a retry copy or a parked job counts as sent only once
+// Confirm channels, so a follow-up, a retry copy or a parked job counts as sent only once
 // RabbitMQ has it.
-const channel = await connection.createConfirmChannel();
-channel.on("close", () => {
-  if (shuttingDown) return;
-  console.error("RabbitMQ channel closed unexpectedly, exiting");
-  process.exit(1);
-});
-await assertTopology(channel);
+async function openChannel() {
+  const channel = await connection.createConfirmChannel();
+  channel.on("close", () => {
+    if (shuttingDown) return;
+    console.error("RabbitMQ channel closed unexpectedly, exiting");
+    process.exit(1);
+  });
+  return channel;
+}
+const ingestChannel = await openChannel();
+const duelChannel = await openChannel();
+await assertTopology(ingestChannel);
 
-const consumer = await startIngestWorker({
-  channel,
-  db,
-  llm: {
-    model: defaultModel,
-    dailyBudgetUsd: env.LLM_DAILY_BUDGET_USD,
-    clock: { now: () => new Date() },
-  },
-});
-console.log(`worker consuming ${QUEUES.ingest}`);
+const llm: WorkerDeps["llm"] = {
+  model: defaultModel,
+  dailyBudgetUsd: env.LLM_DAILY_BUDGET_USD,
+  clock: { now: () => new Date() },
+};
+const consumers = [
+  await startIngestWorker({ channel: ingestChannel, db, llm }),
+  await startDuelWorker({ channel: duelChannel, db, llm }),
+];
+console.log(`worker consuming ${QUEUES.ingest} and ${QUEUES.duels}`);
 
 const health = createServer((req, res) => {
   if (req.method === "GET" && req.url === "/health") {
@@ -82,8 +90,8 @@ async function shutdown(signal: NodeJS.Signals) {
   shuttingDown = true;
   console.log(`${signal} received: no new jobs, finishing the ones in hand`);
   health.close();
-  await consumer.stop();
-  await channel.close();
+  await Promise.all(consumers.map((consumer) => consumer.stop()));
+  await Promise.all([ingestChannel.close(), duelChannel.close()]);
   await connection.close();
   await closeDb();
   process.exit(0);

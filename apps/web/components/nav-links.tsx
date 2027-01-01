@@ -34,7 +34,7 @@ export function NavList({ pathname }: { pathname: string | null }) {
             aria-current={active ? "page" : undefined}
             style={{ "--hue": hue } as React.CSSProperties}
             className={cn(
-              "relative flex min-h-10 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:flex-row sm:gap-2 sm:px-3.5 sm:text-sm",
+              "relative flex min-h-10 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors max-[359px]:text-[10px] md:flex-row md:gap-1.5 md:px-2.5 md:text-sm xl:gap-2 xl:px-3.5",
               active
                 ? "text-white dark:text-[#0b0d17]"
                 : "text-muted-foreground hover:text-(--hue)",

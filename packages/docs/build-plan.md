@@ -302,6 +302,8 @@ _Why `realtime` gets deployed now:_ hosting WebSockets is the most common deploy
 
 ### Phase 5 — Quiz duels and ghost text
 
+> **Changed on 2027-01-01:** duels are built ahead of this phase, and differently: each player plays when it suits them, over HTTP, with `/events` only for news. There is no match runtime in `apps/realtime`, and answers do not go through `recordReview()` (D-67). See the [quiz-duel plan](features/quiz-duel/IMPLEMENTATION_PLAN.md).
+
 **Goal:** the social layer, built entirely on infrastructure that already works, plus ghost text in the shared editor.
 
 **Builds:**
@@ -419,7 +421,7 @@ The FSRS worked example in `revision-engine-explained.md` §5 uses illustrative 
 ## 11. Open decisions (settle before Phase 0 starts, except #4)
 
 1. **Item ownership (§7.3).** _Recommendation:_ items belong to content, with per-user `card_state`. This changes v0.2's contract, so it needs both of us.
-2. **Do duels ask for confidence?** _Recommendation:_ no, because it keeps duels fast.
+2. **Do duels ask for confidence?** _Decided (2027-01-01):_ no, and duel answers do not reach the revision engine at all (D-67). The earlier recommendation: no, because it keeps duels fast.
    - Map correct → _Hard_ and wrong → _Again_, with `confidence = null`.
    - Leave duel answers out of the calibration curve and out of latency medians, since time pressure skews both.
    - _Alternative:_ ask for confidence. That gives more calibration data but makes the game slower.

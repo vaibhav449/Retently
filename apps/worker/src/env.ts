@@ -14,6 +14,11 @@ const envSchema = z.object({
    * worker refuses to start instead. @ai-sdk/google reads it from process.env itself.
    */
   GOOGLE_GENERATIVE_AI_API_KEY: z.string({ error: MISSING_KEY }).trim().min(1, MISSING_KEY),
+  /**
+   * An OpenAI key, for duel questions. Optional: without it Gemini writes them. packages/llm
+   * reads it from process.env itself.
+   */
+  LLM_API_KEY: z.string().trim().optional(),
   /** What one student's LLM calls may cost per local day, in USD. */
   LLM_DAILY_BUDGET_USD: z.coerce.number().positive().default(0.5),
 });

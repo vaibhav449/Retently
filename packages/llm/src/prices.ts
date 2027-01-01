@@ -21,6 +21,10 @@ const PRICES: Record<string, Price[]> = {
   // Not on the pricing page: requests for it are served by gemini-3.6-flash, so priced the same.
   "gemini-3.5-flash": GEMINI_3_6_FLASH,
   "gemini-3.5-flash-lite": [{ from: "2026-01-01", inputPerMTok: 0.3, outputPerMTok: 2.5 }],
+  // Standard tier, up to 272,000 input tokens, from https://developers.openai.com/api/docs/pricing,
+  // checked 2027-01-01. Cached input is cheaper, so the logged cost is never too low.
+  "gpt-6.1-terra": [{ from: "2026-10-13", inputPerMTok: 1, outputPerMTok: 5 }],
+  "gpt-6-luna": [{ from: "2026-09-14", inputPerMTok: 0.1, outputPerMTok: 0.5 }],
 };
 
 export class UnknownModelPriceError extends Error {

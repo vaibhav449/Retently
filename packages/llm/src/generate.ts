@@ -15,7 +15,7 @@ export interface LlmDeps {
   /** What one user's calls may cost per local day, in USD. */
   dailyBudgetUsd: number;
   /** The model for a feature: defaultModel in production, a mock in tests. */
-  model: (feature: LlmFeature) => Model;
+  model: (feature: LlmFeature, fallback?: boolean) => Model;
 }
 
 export interface StructuredRequest<T> {
@@ -29,6 +29,10 @@ export interface StructuredRequest<T> {
   maxOutputTokens?: number;
   /** Lets the model reason first. Billed as output; the model's own default when left out. */
   thinking?: "low" | "medium" | "high";
+  /** Use the feature's second model, for when the first keeps refusing calls. */
+  fallback?: boolean;
+  /** Gives up after this long, retries included. A call can otherwise hang for minutes. */
+  timeoutMs?: number;
 }
 
 export interface CallUsage {
@@ -76,7 +80,7 @@ export async function generateStructured<T>(
   request: StructuredRequest<T>,
 ): Promise<StructuredResult<T>> {
   const now = deps.clock.now();
-  const model = deps.model(request.feature);
+  const model = deps.model(request.feature, request.fallback);
   // Fails before spending anything if the model has no price.
   priceOf(model.modelId, now);
   await assertWithinBudget(deps.db, request.userId, deps.dailyBudgetUsd, now);
@@ -89,9 +93,20 @@ export async function generateStructured<T>(
       prompt: request.prompt,
       output: Output.object({ schema: request.schema }),
       maxOutputTokens: request.maxOutputTokens,
-      ...(request.thinking && {
-        providerOptions: { google: { thinkingConfig: { thinkingLevel: request.thinking } } },
+      ...(request.timeoutMs !== undefined && {
+        abortSignal: AbortSignal.timeout(request.timeoutMs),
       }),
+      // Each provider reads only its own part.
+      providerOptions: {
+        ...(request.thinking && {
+          google: { thinkingConfig: { thinkingLevel: request.thinking } },
+        }),
+        openai: {
+          // OpenAI otherwise keeps every reply, and with it what a student's notes say.
+          store: false,
+          ...(request.thinking && { reasoningEffort: request.thinking }),
+        },
+      },
     });
     const usage = await logUsage(deps, { ...call, usage: result.totalUsage }, now);
     return { object: result.output, usage };

@@ -1,4 +1,6 @@
 import {
+  chatMessageEventSchema,
+  duelUpdatedEventSchema,
   ingestCompletedEventSchema,
   ingestFailedEventSchema,
   realtimeTokenResponseSchema,
@@ -10,6 +12,8 @@ import type { z } from "zod";
 const EVENT_SCHEMAS = {
   "ingest.completed": ingestCompletedEventSchema,
   "ingest.failed": ingestFailedEventSchema,
+  "duel.updated": duelUpdatedEventSchema,
+  "chat.message": chatMessageEventSchema,
 } as const;
 
 export type EventType = keyof typeof EVENT_SCHEMAS;

@@ -6,10 +6,11 @@ import {
   House,
   type LucideIcon,
   RotateCcw,
+  Swords,
 } from "lucide-react";
 
 /** The app's sections. Each has its own hue (packages/docs/ui-design.md §2). */
-export type Section = "today" | "notes" | "review" | "exams" | "progress" | "evaluation";
+export type Section = "today" | "notes" | "review" | "duels" | "exams" | "progress" | "evaluation";
 
 export const SECTIONS: Record<
   Section,
@@ -18,6 +19,7 @@ export const SECTIONS: Record<
   today: { href: "/", label: "Today", icon: House, hue: "var(--today)" },
   notes: { href: "/notes", label: "Notes", icon: BookOpen, hue: "var(--notes)" },
   review: { href: "/review", label: "Review", icon: RotateCcw, hue: "var(--review)" },
+  duels: { href: "/duels", label: "Duels", icon: Swords, hue: "var(--duels)" },
   exams: { href: "/exams", label: "Exams", icon: CalendarDays, hue: "var(--exams)" },
   progress: {
     href: "/progress",
@@ -37,6 +39,7 @@ export const SECTION_ORDER: Section[] = [
   "today",
   "notes",
   "review",
+  "duels",
   "exams",
   "progress",
   "evaluation",

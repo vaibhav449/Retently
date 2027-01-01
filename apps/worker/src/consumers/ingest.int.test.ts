@@ -259,7 +259,7 @@ describe("ingest.requested on RabbitMQ", () => {
 
     expect(started).toEqual([first.source_id]);
     await eventually(() => events.length === 1);
-    expect(events[0]?.payload.source_id).toBe(first.source_id);
+    expect(events[0]?.payload).toMatchObject({ source_id: first.source_id });
     expect(await ready(QUEUES.ingest)).toBe(1);
   });
 });

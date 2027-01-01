@@ -1,0 +1,172 @@
+import {
+  type DuelDifficulty,
+  type DuelListing,
+  type DuelPurpose,
+  type DuelSearchRequest,
+  type DuelSearchResponse,
+  duelSearchRequestSchema,
+  examLabel,
+} from "@repo/contracts";
+import type { Database } from "@repo/db";
+import { SEARCH } from "./config";
+import { notFound, parseInput } from "./error";
+import { displayName } from "./names";
+import type { Clock, Tx } from "./record";
+import { compareAll, type Similarity, topicKey } from "./similarity";
+
+export { topicKey } from "./similarity";
+
+/** Throws a DuelError when a topic may not be shown to strangers. */
+export type TopicCheck = (userId: string, topic: string, examName: string | null) => Promise<void>;
+
+export interface SearchFields {
+  difficulty: DuelDifficulty;
+  purpose: DuelPurpose;
+  examKey: string | null;
+  examName: string | null;
+}
+
+export interface Candidate extends SearchFields {
+  listedAt: Date;
+  similarity: Similarity;
+}
+
+const sameExam = (a: SearchFields, b: SearchFields) =>
+  a.purpose === b.purpose &&
+  a.examKey === b.examKey &&
+  topicKey(a.examName ?? "") === topicKey(b.examName ?? "");
+
+/**
+ * Splits the waiting list into matches and the rest. A match has the same topic, purpose and exam.
+ * Among matches the closest note comes first, then the same difficulty, then the longest wait. Pure.
+ */
+export function rank<T extends Candidate>(
+  search: SearchFields,
+  candidates: readonly T[],
+): { matches: T[]; open: T[] } {
+  const matches: T[] = [];
+  const open: T[] = [];
+  for (const candidate of candidates) {
+    const fits = candidate.similarity.sameTopic && sameExam(search, candidate);
+    (fits ? matches : open).push(candidate);
+  }
+  const byWait = (a: T, b: T) => a.listedAt.getTime() - b.listedAt.getTime();
+  const level = (candidate: T) => Number(candidate.difficulty === search.difficulty);
+  matches.sort(
+    (a, b) =>
+      (b.similarity.notes ?? -1) - (a.similarity.notes ?? -1) ||
+      level(b) - level(a) ||
+      byWait(a, b),
+  );
+  open.sort(byWait);
+  return { matches, open };
+}
+
+/** People this student should not be matched with: blocked either way, or played this week. */
+async function avoided(db: Database | Tx, userId: string, now: Date): Promise<Set<string>> {
+  const [blocks, recent] = await Promise.all([
+    db.peerBlock.findMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] } }),
+    db.duelPlayer.findMany({
+      where: {
+        userId: { not: userId },
+        duel: {
+          players: { some: { userId } },
+          AND: {
+            players: {
+              some: { slot: 2, joinedAt: { gt: new Date(now.getTime() - SEARCH.rematchMs) } },
+            },
+          },
+        },
+      },
+      select: { userId: true },
+    }),
+  ]);
+  return new Set([
+    userId,
+    ...blocks.flatMap((block) => [block.blockerId, block.blockedId]),
+    ...recent.map((player) => player.userId),
+  ]);
+}
+
+/** The waiting list as this student may see it, best match first. */
+export async function findMatches(
+  db: Database | Tx,
+  userId: string,
+  input: Pick<
+    DuelSearchRequest,
+    "topic" | "difficulty" | "purpose" | "exam_key" | "exam_name" | "source_id" | "seen"
+  >,
+  now: Date,
+): Promise<DuelSearchResponse> {
+  const listings = await db.duelListing.findMany({
+    where: {
+      userId: { notIn: [...(await avoided(db, userId, now))] },
+      duel: {
+        joinBy: { gt: now },
+        status: { in: ["waiting", "writing", "ready"] },
+        code: { notIn: input.seen },
+      },
+    },
+    orderBy: { listedAt: "asc" },
+    take: SEARCH.maxListings,
+    include: {
+      user: { select: { name: true } },
+      duel: { include: { players: { select: { slot: true, sourceId: true } } } },
+    },
+  });
+  const waiting = listings.filter((listing) => listing.duel.players.length === 1);
+  const similarities = await compareAll(
+    { topicKey: topicKey(input.topic), sourceId: input.source_id },
+    waiting.map((listing) => ({
+      topicKey: listing.topicKey,
+      sourceId: listing.duel.players[0]?.sourceId ?? null,
+    })),
+  );
+  const candidates = waiting.map((listing, index) => ({
+    listing,
+    difficulty: listing.duel.difficulty,
+    purpose: listing.duel.purpose,
+    examKey: listing.duel.examKey,
+    examName: listing.duel.examName,
+    listedAt: listing.listedAt,
+    similarity: similarities[index] ?? { sameTopic: false, notes: null },
+  }));
+  const { matches, open } = rank(
+    {
+      difficulty: input.difficulty,
+      purpose: input.purpose,
+      examKey: input.exam_key,
+      examName: input.exam_name,
+    },
+    candidates,
+  );
+  const card = ({ listing }: (typeof candidates)[number]): DuelListing => ({
+    code: listing.duel.code,
+    from: displayName(listing.user.name),
+    topic: listing.duel.topic,
+    difficulty: listing.duel.difficulty,
+    purpose: listing.duel.purpose,
+    exam: examLabel(listing.duel.examKey, listing.duel.examName),
+    seconds_per_question: listing.duel.secondsPerQuestion,
+    with_notes: listing.duel.status === "waiting",
+    listed_at: listing.listedAt.toISOString(),
+  });
+  return {
+    matches: matches.slice(0, SEARCH.maxMatches).map(card),
+    open: open.slice(0, SEARCH.maxOpen).map(card),
+  };
+}
+
+/** "Find someone": looks only; nothing is created until the student joins or decides to wait. */
+export async function searchDuels(
+  deps: { db: Database; clock: Clock },
+  userId: string,
+  body: unknown,
+): Promise<DuelSearchResponse> {
+  const input = parseInput(duelSearchRequestSchema, body);
+  if (input.source_id !== null) {
+    const own = await deps.db.source.count({ where: { id: input.source_id, ownerId: userId } });
+    if (own === 0) throw notFound("note");
+  }
+  return findMatches(deps.db, userId, input, deps.clock.now());
+}

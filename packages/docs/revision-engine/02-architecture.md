@@ -225,6 +225,8 @@ sequenceDiagram
 
 ### 5.4 A duel answer
 
+> **Changed on 2027-01-01 (D-67):** duels were built without this. Their answers stay in `duel_answers` and never reach `recordReview()`; see the [quiz-duel plan](../features/quiz-duel/IMPLEMENTATION_PLAN.md). The text below is the earlier design.
+
 ```mermaid
 sequenceDiagram
   participant P as Player browser
