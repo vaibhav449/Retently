@@ -18,6 +18,7 @@ import {
 import { newCode, readCode } from "./code";
 import { DUEL, TRANSACTION_OPTIONS } from "./config";
 import { DuelError, notFound, parseInput } from "./error";
+import type { Meaning, ReadMeaning } from "./meaning";
 import { displayName } from "./names";
 import {
   type DuelDeps,
@@ -31,6 +32,7 @@ import {
   withLockedDuel,
 } from "./record";
 import { findMatches, type TopicCheck, topicKey } from "./search";
+import { saveMeaning } from "./similarity";
 import { canCancel, canRetry, type DuelGroup, duelView, summaryView } from "./view";
 
 const plus = (date: Date, ms: number) => new Date(date.getTime() + ms);
@@ -103,7 +105,7 @@ export async function failWriting(
  * before, so that of two students looking at the same moment, one is offered the other's duel.
  */
 export async function createDuel(
-  deps: DuelDeps & { checkTopic: TopicCheck },
+  deps: DuelDeps & { checkTopic: TopicCheck; readMeaning: ReadMeaning },
   userId: string,
   body: unknown,
 ): Promise<CreateDuelResponse> {
@@ -116,10 +118,15 @@ export async function createDuel(
     select: { timezone: true },
   });
   const today = startOfLocalDay(now, settings?.timezone ?? DEFAULT_TIME_ZONE);
+  let meaning: Meaning | null = null;
   if (input.listed) {
     await checkDailyLimit(deps.db, userId, today);
-    // Strangers will read it.
-    await deps.checkTopic(userId, input.topic, input.exam_name);
+    // Both call a model, so they come before the lock that every other listing waits for.
+    [meaning] = await Promise.all([
+      deps.readMeaning(userId, input.topic, input.source_id),
+      // Strangers will read it.
+      deps.checkTopic(userId, input.topic, input.exam_name),
+    ]);
   }
 
   const withNote = input.source_id !== null;
@@ -128,7 +135,7 @@ export async function createDuel(
     await checkDailyLimit(tx, userId, today);
     if (input.listed) {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('duel-listing'))`;
-      const { matches } = await findMatches(tx, userId, input, now);
+      const { matches } = await findMatches(tx, userId, input, now, meaning);
       const match = matches[0];
       if (match) return { state: "match" as const, match };
     }
@@ -153,6 +160,7 @@ export async function createDuel(
       },
       select: { id: true },
     });
+    if (meaning) await saveMeaning(tx, duel.id, meaning);
     return { state: "created" as const, duel_id: duel.id };
   }, TRANSACTION_OPTIONS);
 

@@ -59,7 +59,11 @@ export function Found(props: FoundProps) {
           >
             {match.from} · {match.topic}
           </h2>
-          <SetupChips duel={match} withNotes={match.with_notes && hasNote} />
+          <SetupChips
+            duel={match}
+            withNotes={match.with_notes && hasNote}
+            similarNotes={match.similar_notes}
+          />
           <p className="text-muted-foreground text-sm">
             Waiting since <LocalTime iso={match.listed_at} />. You play at their level.
           </p>
@@ -135,7 +139,11 @@ export function Found(props: FoundProps) {
                   </p>
                   <p className="text-muted-foreground text-sm">{duel.from}</p>
                 </div>
-                <SetupChips duel={duel} withNotes={duel.with_notes && hasNote} />
+                <SetupChips
+                  duel={duel}
+                  withNotes={duel.with_notes && hasNote}
+                  similarNotes={duel.similar_notes}
+                />
                 <Button
                   variant="outline"
                   className="mt-auto self-start"

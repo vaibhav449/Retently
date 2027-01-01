@@ -10,6 +10,7 @@ import {
 import type { Database } from "@repo/db";
 import { SEARCH } from "./config";
 import { notFound, parseInput } from "./error";
+import type { Meaning, ReadMeaning } from "./meaning";
 import { displayName } from "./names";
 import type { Clock, Tx } from "./record";
 import { compareAll, type Similarity, topicKey } from "./similarity";
@@ -38,7 +39,8 @@ const sameExam = (a: SearchFields, b: SearchFields) =>
 
 /**
  * Splits the waiting list into matches and the rest. A match has the same topic, purpose and exam.
- * Among matches the closest note comes first, then the same difficulty, then the longest wait. Pure.
+ * Among matches the closest note comes first, then the same difficulty, then the longest wait;
+ * among the rest the closest topic, then the longest wait. Pure.
  */
 export function rank<T extends Candidate>(
   search: SearchFields,
@@ -58,7 +60,7 @@ export function rank<T extends Candidate>(
       level(b) - level(a) ||
       byWait(a, b),
   );
-  open.sort(byWait);
+  open.sort((a, b) => (b.similarity.topic ?? -1) - (a.similarity.topic ?? -1) || byWait(a, b));
   return { matches, open };
 }
 
@@ -97,6 +99,7 @@ export async function findMatches(
     "topic" | "difficulty" | "purpose" | "exam_key" | "exam_name" | "source_id" | "seen"
   >,
   now: Date,
+  meaning: Meaning | null,
 ): Promise<DuelSearchResponse> {
   const listings = await db.duelListing.findMany({
     where: {
@@ -111,17 +114,11 @@ export async function findMatches(
     take: SEARCH.maxListings,
     include: {
       user: { select: { name: true } },
-      duel: { include: { players: { select: { slot: true, sourceId: true } } } },
+      duel: { include: { players: { select: { slot: true } } } },
     },
   });
   const waiting = listings.filter((listing) => listing.duel.players.length === 1);
-  const similarities = await compareAll(
-    { topicKey: topicKey(input.topic), sourceId: input.source_id },
-    waiting.map((listing) => ({
-      topicKey: listing.topicKey,
-      sourceId: listing.duel.players[0]?.sourceId ?? null,
-    })),
-  );
+  const similarities = await compareAll(db, { topicKey: topicKey(input.topic), meaning }, waiting);
   const candidates = waiting.map((listing, index) => ({
     listing,
     difficulty: listing.duel.difficulty,
@@ -129,7 +126,7 @@ export async function findMatches(
     examKey: listing.duel.examKey,
     examName: listing.duel.examName,
     listedAt: listing.listedAt,
-    similarity: similarities[index] ?? { sameTopic: false, notes: null },
+    similarity: similarities[index] ?? { sameTopic: false, topic: null, notes: null },
   }));
   const { matches, open } = rank(
     {
@@ -140,7 +137,7 @@ export async function findMatches(
     },
     candidates,
   );
-  const card = ({ listing }: (typeof candidates)[number]): DuelListing => ({
+  const card = ({ listing, similarity }: (typeof candidates)[number]): DuelListing => ({
     code: listing.duel.code,
     from: displayName(listing.user.name),
     topic: listing.duel.topic,
@@ -149,6 +146,7 @@ export async function findMatches(
     exam: examLabel(listing.duel.examKey, listing.duel.examName),
     seconds_per_question: listing.duel.secondsPerQuestion,
     with_notes: listing.duel.status === "waiting",
+    similar_notes: (similarity.notes ?? 0) >= SEARCH.similarNotes,
     listed_at: listing.listedAt.toISOString(),
   });
   return {
@@ -159,7 +157,7 @@ export async function findMatches(
 
 /** "Find someone": looks only; nothing is created until the student joins or decides to wait. */
 export async function searchDuels(
-  deps: { db: Database; clock: Clock },
+  deps: { db: Database; clock: Clock; readMeaning: ReadMeaning },
   userId: string,
   body: unknown,
 ): Promise<DuelSearchResponse> {
@@ -168,5 +166,6 @@ export async function searchDuels(
     const own = await deps.db.source.count({ where: { id: input.source_id, ownerId: userId } });
     if (own === 0) throw notFound("note");
   }
-  return findMatches(deps.db, userId, input, deps.clock.now());
+  const meaning = await deps.readMeaning(userId, input.topic, input.source_id);
+  return findMatches(deps.db, userId, input, deps.clock.now(), meaning);
 }

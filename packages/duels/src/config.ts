@@ -33,6 +33,10 @@ export const DISCUSSION = {
 } as const;
 
 export const SEARCH = {
+  /** Topics at least this close are one topic. Measured with `npm run eval:topics`. */
+  sameTopic: 0.86,
+  /** Notes at least this close are shown as similar. Measured with the same script. */
+  similarNotes: 0.78,
   /** Two people who played each other are not matched again for this long. */
   rematchMs: 7 * DAY_MS,
   maxMatches: 20,

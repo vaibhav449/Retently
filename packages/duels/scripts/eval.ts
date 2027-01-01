@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { DUEL_SECONDS, type DuelDifficulty, type DuelPurpose } from "@repo/contracts";
-import type { Database } from "@repo/db";
 import { defaultModel, type LlmDeps } from "@repo/llm";
 import { type BuiltQuestion, checkQuestions, shuffle, writeDuelQuestions } from "../src/write";
+import { memoryDb } from "./memory-db";
 import { QUALITY_SET } from "./quality-set";
 
 // How good are a duel's questions? Calls the real models and costs money (about $0.01 a topic), so
@@ -24,29 +24,13 @@ const TOPICS: { topic: string; difficulty: DuelDifficulty; purpose: DuelPurpose;
 /** Stops the run before the total can pass this, whatever goes wrong. */
 const LIMIT_USD = 0.5;
 
-/** Only what the LLM package needs of a database: the spending so far. Nothing is stored. */
-function memoryLlm() {
-  let spent = 0;
-  const db = {
-    revisionSettings: { findUnique: () => Promise.resolve(null) },
-    llmUsage: {
-      aggregate: () => Promise.resolve({ _sum: { costUsd: spent } }),
-      create: ({ data }: { data: { costUsd: string } }) => {
-        spent += Number(data.costUsd);
-        return Promise.resolve();
-      },
-    },
-  } as unknown as Database;
-  const llm: LlmDeps = {
-    db,
-    clock: { now: () => new Date() },
-    dailyBudgetUsd: LIMIT_USD,
-    model: defaultModel,
-  };
-  return { llm, spent: () => spent };
-}
-
-const { llm, spent } = memoryLlm();
+const { db, spent } = memoryDb();
+const llm: LlmDeps = {
+  db,
+  clock: { now: () => new Date() },
+  dailyBudgetUsd: LIMIT_USD,
+  model: defaultModel,
+};
 const userId = "eval";
 
 async function qualitySet(): Promise<string> {

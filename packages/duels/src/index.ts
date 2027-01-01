@@ -18,6 +18,7 @@ export {
 } from "./duels";
 export { DUEL_ERROR_STATUS, DuelError, type DuelErrorCode } from "./error";
 export { generateDuel, type GenerateDeps, giveUpDuel } from "./generate";
+export { meaningReader, type ReadMeaning } from "./meaning";
 export { answerQuestion, flagQuestion, nextQuestion } from "./play";
 export type { Clock, DuelDeps, DuelEvent } from "./record";
 export { blockOpponent, reportOpponent, unblockOpponent } from "./safety";

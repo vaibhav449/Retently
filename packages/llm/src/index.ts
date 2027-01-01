@@ -1,6 +1,6 @@
 export { assertWithinBudget, BudgetExceededError, spentTodayUsd } from "./budget";
 export { DEFAULT_TIME_ZONE, startOfLocalDay } from "./day";
-export { type EmbedDeps, embedTexts, passageText, queryText } from "./embed";
+export { type EmbedDeps, embedTexts, passageText, queryText, similarityText } from "./embed";
 export {
   EXPLAIN_INSTRUCTIONS,
   EXPLANATION_PROMPT_VERSION,

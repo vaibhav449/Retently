@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { CreateDuelRequest, DuelGenerateJob } from "@repo/contracts";
 import { createDb, type Database } from "@repo/db";
 import { inject } from "vitest";
+import type { ReadMeaning } from "../meaning";
 import type { DuelDeps, DuelEvent } from "../record";
 import type { TopicCheck } from "../search";
 import type { WrittenQuestion } from "../write";
@@ -13,6 +14,8 @@ export const openDb = () => createDb(inject("databaseUrl"));
 
 export interface TestDeps extends DuelDeps {
   checkTopic: TopicCheck;
+  /** Unknown unless a test sets it: topics then match by their words. */
+  readMeaning: ReadMeaning;
   jobs: DuelGenerateJob[];
   events: { to: string; event: DuelEvent }[];
   /** The changes one user was told about, in order, since the last look. */
@@ -38,6 +41,7 @@ export function testDeps(db: Database, start = "2027-01-04T06:00:00Z"): TestDeps
     },
     notify: (to, event) => void deps.events.push({ to, event }),
     checkTopic: () => Promise.resolve(),
+    readMeaning: () => Promise.resolve(null),
     told: (userId) => {
       const mine = deps.events.filter(({ to }) => to === userId);
       deps.events = deps.events.filter(({ to }) => to !== userId);

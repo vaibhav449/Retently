@@ -14,6 +14,9 @@ export const queryText = (question: string) => `task: question answering | query
 export const passageText = (passage: { heading: string | null; text: string }) =>
   `title: ${passage.heading ?? "none"} | text: ${passage.text}`;
 
+/** For comparing two texts of the same kind, such as the topics of two duels. */
+export const similarityText = (text: string) => `task: sentence similarity | query: ${text}`;
+
 /** Past this the search goes on without the vectors: a student is waiting. */
 const TIMEOUT_MS = 8_000;
 

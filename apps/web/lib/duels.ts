@@ -2,17 +2,19 @@ import {
   DUEL_ERROR_STATUS,
   type DuelDeps,
   DuelError,
+  meaningReader,
+  type ReadMeaning,
   type TopicCheck,
   topicCheck,
 } from "@repo/duels";
-import { defaultModel } from "@repo/llm";
+import { defaultEmbeddingModel, defaultModel } from "@repo/llm";
 import { getDb } from "./db";
 import { getLlmBudget } from "./env";
 import { PUBLISH_DEADLINE_MS, withDeadline } from "./generate-questions";
 import { publishDuelJob, tellUser } from "./jobs";
 import { getSession } from "./session";
 
-export type WebDuelDeps = DuelDeps & { checkTopic: TopicCheck };
+export type WebDuelDeps = DuelDeps & { checkTopic: TopicCheck; readMeaning: ReadMeaning };
 
 /** What the duel routes and pages give @repo/duels: the real clock, queue, socket and model. */
 export function duelDeps(): WebDuelDeps {
@@ -30,6 +32,12 @@ export function duelDeps(): WebDuelDeps {
         .then(() => tellUser(userId, event))
         .catch((error: unknown) => console.error("duels: could not tell a player", error)),
     checkTopic: topicCheck({ db, clock, dailyBudgetUsd, model: defaultModel }),
+    readMeaning: meaningReader({
+      db,
+      clock,
+      dailyBudgetUsd,
+      embeddingModel: defaultEmbeddingModel(),
+    }),
   };
 }
 

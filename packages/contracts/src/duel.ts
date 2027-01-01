@@ -88,6 +88,8 @@ export const duelListingSchema = z.strictObject({
   seconds_per_question: z.number().int().positive(),
   /** The creator picked a note, so joining with one makes 3 + 3 + 4 questions. */
   with_notes: z.boolean(),
+  /** The creator's note is about the same things as the one the reader picked. */
+  similar_notes: z.boolean(),
   listed_at: z.iso.datetime(),
 });
 

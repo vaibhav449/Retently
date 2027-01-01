@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cancelDuel, createDuel, getDuel, joinDuel } from "./duels";
 import { DuelError } from "./error";
 import { saveQuestions } from "./generate";
+import type { Meaning } from "./meaning";
 import { searchDuels } from "./search";
 import {
   form,
@@ -43,6 +44,80 @@ async function list(userId: string, over: Parameters<typeof form>[0] = {}) {
 }
 const search = (userId: string, over: object = {}) =>
   searchDuels(deps, userId, { ...form(), ...over });
+
+/** A vector at the given cosine from the one for 1. */
+const vectorAt = (cosine: number) => [
+  cosine,
+  Math.sqrt(1 - cosine ** 2),
+  ...Array.from({ length: 766 }, () => 0),
+];
+
+/** What the embedding model would say about each student's topic and note. */
+function meanings(
+  byUser: Record<string, { topic: number; note?: number; model?: string } | undefined>,
+): void {
+  deps.readMeaning = (userId) => {
+    const known = byUser[userId];
+    const meaning: Meaning | null = known
+      ? {
+          topic: vectorAt(known.topic),
+          note: known.note === undefined ? null : vectorAt(known.note),
+          model: known.model ?? "model-1",
+        }
+      : null;
+    return Promise.resolve(meaning);
+  };
+}
+
+describe("finding someone by meaning", () => {
+  it("matches the same topic in other words, and puts the closest others first", async () => {
+    const [mina, kabir] = [await newUser(db, "Mina"), await newUser(db, "Kabir")];
+    meanings({
+      [ravi]: { topic: 1 },
+      [asha]: { topic: 0.9 },
+      [mina]: { topic: 0.55 },
+      [kabir]: { topic: 0.8 },
+    });
+    await list(mina, { topic: "French Revolution" });
+    await list(kabir, { topic: "Deadlocks" });
+    await list(asha, { topic: "CPU scheduling" });
+    const found = await search(ravi, { topic: "Process scheduling" });
+    expect(found.matches.map((entry) => entry.topic)).toEqual(["CPU scheduling"]);
+    expect(found.open.map((entry) => entry.topic)).toEqual(["Deadlocks", "French Revolution"]);
+  });
+
+  it("puts the closest note first, and says when it is similar without giving the number", async () => {
+    const [mina, kabir] = [await newUser(db, "Mina"), await newUser(db, "Kabir")];
+    meanings({
+      [ravi]: { topic: 1, note: 1 },
+      [mina]: { topic: 1 },
+      [kabir]: { topic: 1, note: 0.6 },
+      [asha]: { topic: 1, note: 0.85 },
+    });
+    for (const userId of [mina, kabir, asha]) await list(userId);
+    const found = await search(ravi);
+    expect(found.matches.map((entry) => [entry.from, entry.similar_notes])).toEqual([
+      ["Asha K.", true],
+      ["Kabir", false],
+      ["Mina", false],
+    ]);
+    expect(JSON.stringify(found)).not.toMatch(/0\.85|vector|similarity|model-1/);
+  });
+
+  it("still finds the same words when a meaning is missing or from another model", async () => {
+    const mina = await newUser(db, "Mina");
+    meanings({ [asha]: { topic: 1, model: "old-model" }, [mina]: undefined, [ravi]: { topic: 1 } });
+    await list(asha, { topic: "CPU scheduling" });
+    await list(mina, { topic: "Process scheduling" });
+    const found = await search(ravi, { topic: "process-scheduling" });
+    expect(found.matches.map((entry) => entry.from)).toEqual(["Mina"]);
+    expect(found.open.map((entry) => entry.from)).toEqual(["Asha K."]);
+
+    // The other way round: the search itself has no meaning.
+    meanings({});
+    expect((await search(ravi, { topic: "cpu scheduling" })).matches).toHaveLength(1);
+  });
+});
 
 describe("finding someone", () => {
   it("matches the same topic however it is typed, and lists other duels as open", async () => {
@@ -138,6 +213,15 @@ describe("finding someone", () => {
     ]);
     expect(both.map((made) => made.state).sort()).toEqual(["created", "match"]);
     expect(await db.duelListing.count()).toBe(1);
+  });
+
+  it("pairs them too when they typed the topic in different words", async () => {
+    meanings({ [asha]: { topic: 1 }, [ravi]: { topic: 0.9 } });
+    const both = await Promise.all([
+      createDuel(deps, asha, form({ listed: true, topic: "CPU scheduling" })),
+      createDuel(deps, ravi, form({ listed: true, topic: "Process scheduling" })),
+    ]);
+    expect(both.map((made) => made.state).sort()).toEqual(["created", "match"]);
   });
 
   it("lists nothing when the topic check refuses it", async () => {

@@ -1,5 +1,5 @@
 import type { DuelDifficulty, DuelPurpose } from "@repo/contracts";
-import { BookOpen, Clock3, Gauge, GraduationCap, PartyPopper } from "lucide-react";
+import { BookOpen, Clock3, Gauge, GraduationCap, PartyPopper, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { hue } from "@/lib/sections";
 import { DIFFICULTY_LABEL } from "./text";
@@ -19,7 +19,15 @@ interface Setup {
 }
 
 /** "Medium · GATE Computer Science · 60 s a question", as chips. */
-export function SetupChips({ duel, withNotes = false }: { duel: Setup; withNotes?: boolean }) {
+export function SetupChips({
+  duel,
+  withNotes = false,
+  similarNotes = false,
+}: {
+  duel: Setup;
+  withNotes?: boolean;
+  similarNotes?: boolean;
+}) {
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label="How this duel is played">
       <Chip icon={<Gauge aria-hidden className="size-3.5" />}>
@@ -41,6 +49,9 @@ export function SetupChips({ duel, withNotes = false }: { duel: Setup; withNotes
       </Chip>
       {withNotes && (
         <Chip icon={<BookOpen aria-hidden className="size-3.5" />}>Uses both your notes</Chip>
+      )}
+      {similarNotes && (
+        <Chip icon={<Sparkles aria-hidden className="size-3.5" />}>Similar notes</Chip>
       )}
     </ul>
   );

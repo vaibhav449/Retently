@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "eval": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local scripts/eval.ts",
+    "eval:topics": "tsx --env-file-if-exists=../../.env scripts/topics.ts",
     "reports": "tsx --env-file-if-exists=../../.env scripts/reports.ts"
   },
   "dependencies": {

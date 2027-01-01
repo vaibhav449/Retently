@@ -141,6 +141,7 @@ export const duelListingFixture: DuelListing = {
   from: "Ravi V.",
   ...setup,
   with_notes: true,
+  similar_notes: true,
   listed_at: "2027-01-04T06:00:00.000Z",
 };
 

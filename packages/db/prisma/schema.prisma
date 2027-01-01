@@ -596,11 +596,16 @@ model DuelAnswer {
 /// duel is cancelled. Embeddings of the topic and the note belong here once their model is agreed
 /// (D-G5); until then topics match by text.
 model DuelListing {
-  duelId   String   @id @map("duel_id") @db.Uuid
-  userId   String   @map("user_id")
+  duelId         String                      @id @map("duel_id") @db.Uuid
+  userId         String                      @map("user_id")
   /// The topic in a form two students' spellings share: lower case, single spaces, no punctuation.
-  topicKey String   @map("topic_key")
-  listedAt DateTime @map("listed_at")
+  topicKey       String                      @map("topic_key")
+  listedAt       DateTime                    @map("listed_at")
+  /// What the topic, and the creator's note, are about. Null when that could not be read: the
+  /// duel is then found by the words of its topic. The size belongs to the model.
+  topicVector    Unsupported("vector(768)")? @map("topic_vector")
+  noteVector     Unsupported("vector(768)")? @map("note_vector")
+  embeddingModel String?                     @map("embedding_model")
 
   duel Duel @relation(fields: [duelId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
