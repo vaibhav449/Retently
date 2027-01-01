@@ -29,6 +29,8 @@ export interface StructuredRequest<T> {
   maxOutputTokens?: number;
   /** Lets the model reason first. Billed as output; the model's own default when left out. */
   thinking?: "low" | "medium" | "high";
+  /** Gives up after this long and never retries, for a caller that has another model to turn to. */
+  timeoutMs?: number;
 }
 
 export interface CallUsage {
@@ -89,6 +91,10 @@ export async function generateStructured<T>(
       prompt: request.prompt,
       output: Output.object({ schema: request.schema }),
       maxOutputTokens: request.maxOutputTokens,
+      ...(request.timeoutMs !== undefined && {
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(request.timeoutMs),
+      }),
       ...(request.thinking && {
         providerOptions: { google: { thinkingConfig: { thinkingLevel: request.thinking } } },
       }),
