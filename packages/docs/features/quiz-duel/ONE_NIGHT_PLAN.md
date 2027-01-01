@@ -4,7 +4,7 @@ Written 1 January 2027, 21:00. This covers only what is left. The design is in [
 
 ## Where we stand
 
-Updated the same night, after step 4. Steps 1 to 4 are done; everything is committed on `feat/quiz-duel`, on Vaibhav's laptop only.
+Updated the same night. All six steps are done, and two students played it from sign-up to chat in visible browser windows. What is left is the merge.
 
 | Step | State                                                                                                                                                                                       |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,8 +12,8 @@ Updated the same night, after step 4. Steps 1 to 4 are done; everything is commi
 | 2    | Done: Anurag's "Ask my notes" and two-pass note check are in the branch                                                                                                                     |
 | 3    | Done. Measured again on 56 topics: 31 of 31 same-topic pairs found, 1 wrong match in 1,509                                                                                                  |
 | 4    | Done with three test accounts and the real models: "process scheduling" found "CPU scheduling" with "Similar notes", the questions were ready in 43 seconds, and the two played and chatted |
-| 5    | Open                                                                                                                                                                                        |
-| 6    | Docs done; nothing is pushed                                                                                                                                                                |
+| 5    | Done: all 19 browser tests pass. Testing everything again also turned up pages too wide for phones, which `master` has too, and a reload loop in `npm run dev`; both are fixed here         |
+| 6    | The branch is pushed, and the pull request text is in [PR.md](PR.md). Not merged                                                                                                            |
 
 **At the end of the night:** a student who searches for "process scheduling" is offered someone waiting on "CPU scheduling", the person with the most similar note comes first, and a pull request is ready to merge.
 
@@ -117,5 +117,5 @@ Nine tests (notes, generate and review) have failed on `master` since the redesi
 ## What we need from you
 
 1. **Permission to commit locally.** Given.
-2. **Ten minutes at step 4,** to play a duel yourself and say what feels wrong.
-3. **Permission to push and open the pull request** at step 6.
+2. **Ten minutes at step 4,** to play a duel yourself and say what feels wrong. Still open.
+3. **Permission to push and open the pull request** at step 6. Given. Merging waits until after the presentation.
