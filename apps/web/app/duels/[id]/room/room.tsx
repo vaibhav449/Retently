@@ -260,7 +260,9 @@ function Messages({
       onScroll={({ currentTarget: box }) => {
         atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_END_PX;
       }}
-      className="focus-visible:ring-ring/50 flex h-[clamp(16rem,52dvh,34rem)] flex-col gap-2 overflow-y-auto rounded-xl outline-none focus-visible:ring-3"
+      // The first messages sit at the bottom, next to the field, and not at the top of an empty box.
+      // (`justify-end` would do that too, but then a long list can't be scrolled up.)
+      className="focus-visible:ring-ring/50 flex h-[clamp(16rem,52dvh,34rem)] flex-col gap-2 overflow-y-auto rounded-xl outline-none *:first:mt-auto focus-visible:ring-3"
     >
       {hasOlder && (
         <Button variant="ghost" size="sm" className="self-center" onClick={() => void older()}>
