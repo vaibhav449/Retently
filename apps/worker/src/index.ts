@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { HealthResponse } from "@repo/contracts";
 import { createDb } from "@repo/db";
-import { defaultModel } from "@repo/llm";
+import { defaultEmbeddingModel, defaultModel } from "@repo/llm";
 import { assertTopology, connectWithRetry, QUEUES } from "@repo/messaging";
 import { startDuelWorker, startIngestWorker, type WorkerDeps } from "./app";
 import { type Env, loadEnv } from "./env";
@@ -53,7 +53,12 @@ const llm: WorkerDeps["llm"] = {
   clock: { now: () => new Date() },
 };
 const consumers = [
-  await startIngestWorker({ channel: ingestChannel, db, llm }),
+  await startIngestWorker({
+    channel: ingestChannel,
+    db,
+    llm,
+    embeddingModel: defaultEmbeddingModel(),
+  }),
   await startDuelWorker({ channel: duelChannel, db, llm }),
 ];
 console.log(`worker consuming ${QUEUES.ingest} and ${QUEUES.duels}`);

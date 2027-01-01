@@ -76,7 +76,11 @@ async function Pdf({ params }: Pick<PageProps<"/notes/pdf/[id]">, "params">) {
           {pdf.pages.map((page) => {
             const count = pdf.questions.get(page.page) ?? 0;
             return (
-              <li key={page.page} className="study-panel flex flex-col gap-2">
+              <li
+                key={page.page}
+                id={`page-${page.page}`}
+                className="study-panel flex scroll-mt-28 flex-col gap-2"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                     Page {page.page}

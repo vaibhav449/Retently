@@ -24,6 +24,7 @@ export function topicCheck(llm: LlmDeps): TopicCheck {
         prompt: `<topic>${topic}</topic>${exam}`,
         thinking: "low",
         timeoutMs: 15_000,
+        retries: 2,
       });
       ok = object.ok;
     } catch (error) {

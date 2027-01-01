@@ -31,8 +31,10 @@ export interface StructuredRequest<T> {
   thinking?: "low" | "medium" | "high";
   /** Use the feature's second model, for when the first keeps refusing calls. */
   fallback?: boolean;
-  /** Gives up after this long, retries included. A call can otherwise hang for minutes. */
+  /** Gives up after this long, and doesn't retry unless `retries` says so. */
   timeoutMs?: number;
+  /** Extra tries when the provider is busy, all within `timeoutMs`. */
+  retries?: number;
 }
 
 export interface CallUsage {
@@ -94,8 +96,10 @@ export async function generateStructured<T>(
       output: Output.object({ schema: request.schema }),
       maxOutputTokens: request.maxOutputTokens,
       ...(request.timeoutMs !== undefined && {
+        maxRetries: 0,
         abortSignal: AbortSignal.timeout(request.timeoutMs),
       }),
+      ...(request.retries !== undefined && { maxRetries: request.retries }),
       // Each provider reads only its own part.
       providerOptions: {
         ...(request.thinking && {

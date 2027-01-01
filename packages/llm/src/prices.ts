@@ -25,6 +25,9 @@ const PRICES: Record<string, Price[]> = {
   // checked 2027-01-01. Cached input is cheaper, so the logged cost is never too low.
   "gpt-6.1-terra": [{ from: "2026-10-13", inputPerMTok: 1, outputPerMTok: 5 }],
   "gpt-6-luna": [{ from: "2026-09-14", inputPerMTok: 0.1, outputPerMTok: 0.5 }],
+  // Checked 2027-01-01.
+  "gemini-embedding-2": [{ from: "2026-04-22", inputPerMTok: 0.2, outputPerMTok: 0 }],
+  "gemini-4-hydrogen": [{ from: "2027-01-01", inputPerMTok: 1.5, outputPerMTok: 7.5 }],
 };
 
 export class UnknownModelPriceError extends Error {

@@ -272,6 +272,7 @@ async function write(
     thinking: "low",
     fallback: request.fallback,
     timeoutMs: CALL_TIMEOUT_MS,
+    retries: 2,
   });
   return {
     suitable: object.suitable,
@@ -297,6 +298,7 @@ export async function checkQuestions(
     thinking: "low",
     fallback: request.fallback,
     timeoutMs: CALL_TIMEOUT_MS,
+    retries: 2,
   });
   return keepChecked(questions, object.answers);
 }

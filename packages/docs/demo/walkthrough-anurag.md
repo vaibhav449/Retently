@@ -75,10 +75,10 @@ Both accounts exist only in your local database and are saved in the demo snapsh
   **Say:** "A student starts with their own notes. This is a new student with nothing yet."
 - **Do:** **Import file** → `note-with-mistakes.md`.
   **Say:** "Notes written quickly in class often contain mistakes, and an app that quizzes you on a wrong note teaches you the mistake."
-- **Do:** **Check my notes**. Wait for "3 sentences worth checking" (about 7 s).
-  **Say:** "The AI only advises. Every sentence it quotes is checked to be really in the note, and the student decides." Point at "TCP is a connectionless protocol".
+- **Do:** **Check my notes**. Wait for "3 sentences worth checking" (5–20 s: if the strong model is busy, the app waits 12 s and then uses the fast one). Talk while it runs.
+  **Say:** "A fast, cheap model reads everything and marks suspicious passages. A stronger model then judges only those. The AI only advises: every sentence it quotes is checked to be really in the note, and the student decides." Point at "TCP is a connectionless protocol".
 - **Do:** click **Fix it** on all three. The note above changes.
-  **Say:** "Only edited passages are read again next time, so even an 80-page note costs about 6 cents once, and almost nothing after that."
+  **Say:** "Only edited passages are read again next time, so even an 80-page note costs about 3 cents once, and almost nothing after that."
 - **Do:** **Generate questions**. Wait for "Made 4 new questions" (10–20 s).
   **Say:** "One question per passage, made by a background worker, and now from the corrected note. The LLM writes questions. It never decides what the student sees or when."
 
@@ -144,8 +144,9 @@ Then hand over: "Vaibhav will show how we know the scheduler's predictions are a
 | A page shows an error or the app stops | In the terminal, stop with Ctrl+C and run `npm run dev` again (about 20 s). Meanwhile Vaibhav can talk over the evaluation slide.                                                                   |
 | Running late at minute 6               | Skip exam mode. Go straight to Progress, then the evaluation.                                                                                                                                       |
 
-**Gemini's free tier allows 15 calls a minute**, and each question is one call. The script uses about
-11 calls over five minutes, so it fits. Don't click Generate on several notes in a row just before.
+**Gemini's free tier allows 15 calls a minute for the model that writes the questions**, and each
+question is one call. The script uses about 11 over five minutes, so it fits. Don't click Generate on
+several notes in a row just before.
 
 **If pages keep reloading by themselves** after starting the app: stop it, delete the folder
 `apps/web/.next/dev` (a build cache), and run `npm run dev` again.
@@ -180,9 +181,10 @@ checked word for word against the notes. And the LLM never decides the schedule:
 formula, does.
 
 **"What if the student's notes are wrong?"**
-That's what **Check my notes** is for. In our test we hid 12 mistakes in about 30 pages of text; it
-caught 11, with no false alarms. On an 80-page note it caught all 4 we hid, and also flagged 4
-original sentences, some of them debatable. So it advises and never edits by itself. It can miss
+That's what **Check my notes** is for. A cheap model reads everything and marks suspicious
+passages, and a stronger model judges only those. In an 80-page note it caught all 4 mistakes we hid,
+with no false alarms, for about 3 cents. If the strong model is busy, the fast one judges
+instead. It advises and never edits by itself. It can still miss
 mistakes, and it doesn't yet compare two distant pages that contradict each other.
 
 **"Can it read handwritten notes or scanned PDFs?"**
