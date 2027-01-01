@@ -220,8 +220,12 @@ async function Dashboard() {
         />
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1.55fr_1fr]">
-        <section className="study-panel flex flex-col gap-4" aria-labelledby="activity-heading">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.55fr_1fr]">
+        {/* min-w-0: the year scrolls inside its panel instead of widening the page on a phone. */}
+        <section
+          className="study-panel flex min-w-0 flex-col gap-4"
+          aria-labelledby="activity-heading"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <span className="study-icon" style={hue("var(--progress)")}>
@@ -238,7 +242,7 @@ async function Dashboard() {
           <ActivityHeatmap days={activity.days} />
         </section>
 
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <section className="study-panel flex flex-col gap-3" aria-labelledby="exam-heading">
             <div className="flex items-center gap-3">
               <span className="study-icon" style={hue("var(--exams)")}>
