@@ -8,15 +8,12 @@ import {
   verifiedQuote,
 } from "@repo/llm";
 import { z } from "zod";
-import { DEFAULT_CHUNKING } from "./chunker";
+import { SHORT_CHUNKING } from "./chunker";
 import { contentHash } from "./hash";
 import { type Draft, loadDrafts } from "./ingest";
 
 /** Bump when the instructions or reply shape change: every passage is then read again. */
 export const CHECK_PROMPT_VERSION = "check-v2";
-
-/** Shorter than a question needs: one wrong sentence on its own still deserves a check. */
-const CHECK_CHUNKING = { ...DEFAULT_CHUNKING, minWords: 3 };
 
 /**
  * Words per model call, about 8 pages. Every call repeats the instructions and counts towards the
@@ -220,7 +217,7 @@ async function report(db: Database, sourceId: string, drafts: readonly Draft[]) 
 
 /** What is already known about the source as saved now. Calls no model. */
 export async function readCheck(db: Database, sourceId: string): Promise<NoteCheck> {
-  const { drafts } = await loadDrafts(db, sourceId, CHECK_CHUNKING);
+  const { drafts } = await loadDrafts(db, sourceId, SHORT_CHUNKING);
   const { unread, findings } = await report(db, sourceId, drafts);
   return {
     findings,
@@ -288,7 +285,7 @@ function outcome(results: readonly PromiseSettledResult<unknown>[]): "budget" | 
  */
 export async function checkSource(sourceId: string, deps: CheckDeps): Promise<NoteCheck> {
   const { db, clock } = deps;
-  const { ownerId, drafts } = await loadDrafts(db, sourceId, CHECK_CHUNKING);
+  const { ownerId, drafts } = await loadDrafts(db, sourceId, SHORT_CHUNKING);
   const { unread } = await report(db, sourceId, drafts);
   const batchWords = deps.batchWords ?? BATCH_WORDS;
 

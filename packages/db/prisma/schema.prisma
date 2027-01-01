@@ -13,7 +13,6 @@ datasource db {
 //
 // Deferred to later phases on purpose:
 //   documents.yjs_state, document_access          → Phase 2 (collaboration)
-//   chunks.embedding                              → Phase 2 (embedding model not chosen; its size is baked into the column)
 //   topics, items.topic_id, chunks.topic_id       → Phase 3
 //
 // CHECK constraints that Prisma cannot express live in the migration SQL.
@@ -137,9 +136,12 @@ model Source {
   fileKey    String?    @map("file_key")
   title      String
   createdAt  DateTime   @default(now()) @map("created_at")
+  /// Which version of the text `passages` holds, and how it was split. Anything else: split again.
+  indexedAs  String?    @map("indexed_as")
 
-  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  document Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  document Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  passages Passage[]
   chunks   Chunk[]
   pages    PdfPage[]
   checks   PassageCheck[]
@@ -197,6 +199,31 @@ model NoteFinding {
 
   @@index([checkId])
   @@map("note_findings")
+}
+
+/// The search index for "Ask my notes": the source's text as it is now, in passages. Not `chunks`:
+/// those exist only once questions were generated, skip short passages and keep retired text.
+/// Derived data: it can be deleted and is then rebuilt from the notes.
+model Passage {
+  id             String                      @id @default(uuid()) @db.Uuid
+  sourceId       String                      @map("source_id") @db.Uuid
+  /// PDFs only.
+  page           Int?
+  heading        String?
+  text           String
+  /// Of heading and text, so a passage whose words didn't change keeps its embedding.
+  contentHash    String                      @map("content_hash")
+  /// Heading and text as Postgres search words, set by syncPassages().
+  words          Unsupported("tsvector")?
+  /// Null until embedded; word search finds the passage meanwhile. The size belongs to the model.
+  /// No vector index: every search is over one student's passages, where an exact scan is fast.
+  embedding      Unsupported("vector(768)")?
+  embeddingModel String?                     @map("embedding_model")
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, contentHash])
+  @@map("passages")
 }
 
 model Chunk {

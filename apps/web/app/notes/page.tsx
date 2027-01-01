@@ -1,8 +1,9 @@
-﻿import { ArrowUpRight, FileText, Layers3, NotebookPen, Sparkles } from "lucide-react";
+﻿import { ArrowUpRight, FileText, Layers3, NotebookPen, Search, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading, PageHeader, PageShell } from "@/components/page";
+import { buttonVariants } from "@/components/ui/button";
 import { coverHue } from "@/lib/cover";
 import { getDb } from "@/lib/db";
 import { listDocuments } from "@/lib/documents";
@@ -25,6 +26,9 @@ export default function NotesPage() {
         description="Write or paste what you're studying, or upload a lecture PDF, then turn it into practice questions."
         action={
           <div className="flex flex-wrap items-center gap-3">
+            <Link href="/notes/ask" className={buttonVariants({ variant: "outline", size: "lg" })}>
+              <Search aria-hidden /> Ask my notes
+            </Link>
             <UploadPdfButton />
             <NewNoteButton />
           </div>

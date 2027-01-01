@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { HealthResponse } from "@repo/contracts";
 import { createDb } from "@repo/db";
-import { defaultModel } from "@repo/llm";
+import { defaultEmbeddingModel, defaultModel } from "@repo/llm";
 import { assertTopology, connectWithRetry, QUEUES } from "@repo/messaging";
 import { startIngestWorker } from "./app";
 import { type Env, loadEnv } from "./env";
@@ -47,6 +47,7 @@ const consumer = await startIngestWorker({
     dailyBudgetUsd: env.LLM_DAILY_BUDGET_USD,
     clock: { now: () => new Date() },
   },
+  embeddingModel: defaultEmbeddingModel(),
 });
 console.log(`worker consuming ${QUEUES.ingest}`);
 

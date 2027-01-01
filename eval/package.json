@@ -13,12 +13,15 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "seed": "tsx synth/cli.ts",
+    "ask": "tsx ask/cli.ts",
     "compare": "tsx compare/cli.ts",
     "compare:snapshot": "tsx compare/cli.ts --bootstrap 1000 --out ../apps/web/content/evaluation/fsrs-vs-sm2.json"
   },
   "dependencies": {
     "@repo/contracts": "*",
     "@repo/db": "*",
+    "@repo/ingest": "*",
+    "@repo/llm": "*",
     "@repo/revision": "*",
     "@repo/scheduler": "*",
     "better-auth": "1.7.7",

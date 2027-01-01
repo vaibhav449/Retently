@@ -1,9 +1,14 @@
 import { createGoogleGenerativeAI, google } from "@ai-sdk/google";
-import type { LanguageModel } from "ai";
+import type { EmbeddingModel as AnyEmbeddingModel, LanguageModel } from "ai";
 
 /** What a call is for; stored as `llm_usage.feature`. Later: "chat", "ghost_text", "grading". */
 export type LlmFeature =
-  "item_generation" | "explanation" | "note_triage" | "note_check" | "note_check_backup";
+  | "item_generation"
+  | "explanation"
+  | "note_triage"
+  | "note_check"
+  | "note_check_backup"
+  | "note_answer";
 
 /** A model object, never a bare id string, so its `modelId` can be priced and logged. */
 export type Model = Exclude<LanguageModel, string>;
@@ -28,6 +33,8 @@ export const MODEL_IDS: Record<LlmFeature, string> = {
   note_check: "gemini-4-hydrogen",
   // Flash-lite, so a busy strong model never leaves the student waiting.
   note_check_backup: "gemini-3.5-flash-lite",
+  // Flash-lite: a few passages in, a short answer out, and the student is waiting.
+  note_answer: "gemini-3.5-flash-lite",
 };
 
 /** Features on a strong model; they use GOOGLE_STRONG_API_KEY when it is set. */
@@ -41,3 +48,16 @@ export function defaultModel(feature: LlmFeature): Model {
   const apiKey = STRONG.has(feature) ? process.env.GOOGLE_STRONG_API_KEY?.trim() : undefined;
   return (apiKey ? createGoogleGenerativeAI({ apiKey }) : google)(MODEL_IDS[feature]);
 }
+
+/** An embedding model object, for the same reason as Model. */
+export type EmbeddingModel = Exclude<AnyEmbeddingModel, string>;
+
+/**
+ * Turns a text into numbers that lie close together for texts with similar meanings. Vectors of
+ * different models or sizes can't be compared, so changing either means a migration of
+ * `passages.embedding` and embedding every passage again.
+ */
+export const EMBEDDING_MODEL_ID = "gemini-embedding-2";
+export const EMBEDDING_DIMENSIONS = 768;
+
+export const defaultEmbeddingModel = (): EmbeddingModel => google.embedding(EMBEDDING_MODEL_ID);

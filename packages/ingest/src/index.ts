@@ -1,4 +1,12 @@
 export {
+  ASK_INSTRUCTIONS,
+  type AskDeps,
+  askNotes,
+  type AnswerSource,
+  findPassages,
+  type NotesAnswer,
+} from "./ask";
+export {
   CHECK_INSTRUCTIONS,
   CHECK_PROMPT_VERSION,
   type CheckDeps,
@@ -15,6 +23,13 @@ export {
   ingestSource,
   MAX_CHUNKS_PER_RUN,
 } from "./ingest";
+export {
+  embedPassages,
+  type FoundPassage,
+  type PassageScope,
+  searchPassages,
+  syncPassages,
+} from "./passages";
 export { buildMcqItem, MCQ_INSTRUCTIONS, type McqDraft, mcqDraftSchema, mcqPrompt } from "./mcq";
 export {
   chunkPdfPages,
