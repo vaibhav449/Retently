@@ -1,3 +1,4 @@
+import { readCheck } from "@repo/ingest";
 import type { JSONContent } from "@tiptap/react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -38,6 +39,7 @@ async function Note({ params }: Pick<PageProps<"/notes/[id]">, "params">) {
         // Written only by this editor, so it is TipTap JSON (or null before the first save).
         initialContent={note.contentJson as JSONContent | null}
         initialVersion={note.version}
+        initialCheck={note.source ? await readCheck(getDb(), note.source.id) : null}
       />
     </div>
   );

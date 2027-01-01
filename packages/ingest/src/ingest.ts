@@ -6,12 +6,12 @@ import {
   type LlmDeps,
   NoObjectGeneratedError,
 } from "@repo/llm";
-import { type ChunkDraft, chunkMarkdown } from "./chunker";
+import { type ChunkDraft, type ChunkingOptions, chunkMarkdown } from "./chunker";
 import { buildMcqItem, MCQ_INSTRUCTIONS, mcqDraftSchema, mcqPrompt } from "./mcq";
 import { chunkPdfPages } from "./pdf";
 
 /** A chunk to store: a PDF's also carries its page (chunkPdfPages never crosses a page). */
-type Draft = ChunkDraft & { pageStart?: number; pageEnd?: number };
+export type Draft = ChunkDraft & { pageStart?: number; pageEnd?: number };
 
 /** Chunks sent to the model in one run; the rest wait for the next run. */
 export const MAX_CHUNKS_PER_RUN = 20;
@@ -152,16 +152,13 @@ function saveItem(db: Database, item: McqItem): Promise<boolean> {
   });
 }
 
-/**
- * Turns a note or a PDF into MCQs (seam 2). Reads only `documents.content_md` for a note and only
- * the `pdf_pages` extracted at upload for a PDF, never the file. Chunks it, makes the stored
- * chunks match, and asks the model for one MCQ per chunk that has none yet, at most
- * `maxChunksPerRun` per run, charged to the source's owner. Idempotent: a second run on an
- * unchanged note creates nothing and calls no model. When the owner's budget runs out it stops
- * cleanly: questions made so far are kept, and the rest wait for the next run.
- */
-export async function ingestSource(sourceId: string, deps: IngestDeps): Promise<IngestResult> {
-  const source = await deps.db.source.findUnique({
+/** The source's owner and its passages, in reading order: a note's Markdown or a PDF's pages. */
+export async function loadDrafts(
+  db: Database,
+  sourceId: string,
+  options?: ChunkingOptions,
+): Promise<{ ownerId: string; drafts: Draft[] }> {
+  const source = await db.source.findUnique({
     where: { id: sourceId },
     select: {
       ownerId: true,
@@ -172,15 +169,31 @@ export async function ingestSource(sourceId: string, deps: IngestDeps): Promise<
     },
   });
   if (!source) throw new IngestError("source_not_found", `No source ${sourceId}`);
-  let drafts: Draft[];
   if (source.kind === "pdf") {
-    drafts = chunkPdfPages(source.pages, source.title);
-  } else if (source.kind === "note" && source.document) {
-    drafts = chunkMarkdown(source.document.contentMd);
-  } else {
-    throw new IngestError("unsupported_source", `Source ${sourceId} has nothing to ingest`);
+    return {
+      ownerId: source.ownerId,
+      drafts: chunkPdfPages(source.pages, source.title, options),
+    };
   }
+  if (source.document) {
+    return {
+      ownerId: source.ownerId,
+      drafts: chunkMarkdown(source.document.contentMd, options),
+    };
+  }
+  throw new IngestError("unsupported_source", `Source ${sourceId} has nothing to ingest`);
+}
 
+/**
+ * Turns a note or a PDF into MCQs (seam 2). Reads only `documents.content_md` for a note and only
+ * the `pdf_pages` extracted at upload for a PDF, never the file. Chunks it, makes the stored
+ * chunks match, and asks the model for one MCQ per chunk that has none yet, at most
+ * `maxChunksPerRun` per run, charged to the source's owner. Idempotent: a second run on an
+ * unchanged note creates nothing and calls no model. When the owner's budget runs out it stops
+ * cleanly: questions made so far are kept, and the rest wait for the next run.
+ */
+export async function ingestSource(sourceId: string, deps: IngestDeps): Promise<IngestResult> {
+  const { ownerId, drafts } = await loadDrafts(deps.db, sourceId);
   const chunks = await syncChunks(deps.db, sourceId, drafts, deps.clock.now());
 
   const limit = deps.maxChunksPerRun ?? MAX_CHUNKS_PER_RUN;
@@ -205,7 +218,7 @@ export async function ingestSource(sourceId: string, deps: IngestDeps): Promise<
     attempted++;
     try {
       const { object } = await generateStructured(deps, {
-        userId: source.ownerId,
+        userId: ownerId,
         feature: "item_generation",
         schema: mcqDraftSchema,
         instructions: MCQ_INSTRUCTIONS,

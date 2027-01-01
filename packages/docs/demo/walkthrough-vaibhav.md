@@ -18,9 +18,13 @@ Four PRs went into `master` between 30 December and 1 January.
 | #37 | **PDF import.** Upload a typed PDF; its text is stored per page, the chunks never cross a page, and each question cites "title, page N". Scanned PDFs get a clear refusal. New table `pdf_pages`.             |
 | #38 | **Demo content.** Four CS notes (adapted from Wikipedia, CC BY-SA 4.0) in `packages/docs/demo/notes/`, loaded into the demo account: 26 questions, all checked by hand.                                       |
 
+**New on 1 January: the mistake finder.** "Check my notes" reads a note or PDF for factual mistakes
+and offers a correction for each; the student chooses Fix it or Ignore. The engine is
+`packages/ingest/src/check.ts`, with two new tables, so run `npm run db:migrate` after pulling.
+
 Also set up for the demo, all in `packages/docs/demo/`:
 
-- `files/live-note.md` and `files/OS Lecture 3 - CPU Scheduling.pdf`: what Anurag uploads on stage.
+- `files/note-with-mistakes.md` and `files/OS Lecture 3 - CPU Scheduling.pdf`: what Anurag uploads on stage.
 - `save-demo.sh` and `restore-demo.sh`: save the whole local database, and put it back after each
   rehearsal in about 8 s.
 - A second local account, `student@demo.invalid`, with nothing in it. The demo student has 74 reviews

@@ -1,3 +1,4 @@
+import { readCheck } from "@repo/ingest";
 import { FileText, Layers3 } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,6 +8,7 @@ import { getDb } from "@/lib/db";
 import { getPdfSource } from "@/lib/pdf-sources";
 import { hue } from "@/lib/sections";
 import { requireUser } from "@/lib/session";
+import { CheckNotes } from "../../[id]/check-notes";
 import { GenerateQuestions } from "../../[id]/generate-questions";
 
 export const metadata: Metadata = { title: "PDF · Retently" };
@@ -63,6 +65,8 @@ async function Pdf({ params }: Pick<PageProps<"/notes/pdf/[id]">, "params">) {
           disabled={false}
         />
       </section>
+
+      <CheckNotes sourceId={pdf.id} initial={await readCheck(getDb(), pdf.id)} />
 
       <section aria-labelledby="pages" className="flex flex-col gap-3">
         <h2 id="pages" className="font-display text-xl font-bold">

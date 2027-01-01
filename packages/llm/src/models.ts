@@ -2,7 +2,7 @@ import { google } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 
 /** What a call is for; stored as `llm_usage.feature`. Later: "chat", "ghost_text", "grading". */
-export type LlmFeature = "item_generation" | "explanation";
+export type LlmFeature = "item_generation" | "explanation" | "note_check";
 
 /** A model object, never a bare id string, so its `modelId` can be priced and logged. */
 export type Model = Exclude<LanguageModel, string>;
@@ -19,6 +19,8 @@ export const MODEL_IDS: Record<LlmFeature, string> = {
   // Flash-lite: one passage, a short answer, and the student is waiting (about 2 s against
   // 20–60 s for flash when measured on 2026-12-31). The quote check guards the grounding.
   explanation: "gemini-3.5-flash-lite",
+  // Flash-lite: it reads the whole note, so input price and waiting time matter most.
+  note_check: "gemini-3.5-flash-lite",
 };
 
 /** The production model for a feature. Reads GOOGLE_GENERATIVE_AI_API_KEY when it is called. */
