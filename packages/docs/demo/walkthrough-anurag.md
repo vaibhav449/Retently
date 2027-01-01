@@ -10,7 +10,7 @@
 | Min  | Who     | Window          | What the faculty sees                                                            |
 | ---- | ------- | --------------- | -------------------------------------------------------------------------------- |
 | 0–1  | Vaibhav | Slides          | The problem: flashcard apps can't tell a lucky guess from real knowledge         |
-| 1–3  | Anurag  | 1 · New Student | A note becomes 3 questions in about 11 s, live                                   |
+| 1–3  | Anurag  | 1 · New Student | AI finds 3 mistakes in a note, they are fixed, and it becomes 4 questions        |
 | 3–4  | Anurag  | 1 · New Student | A lecture PDF becomes 5 questions in about 11 s, each citing its page            |
 | 4–6  | Anurag  | 1 · New Student | Confidence first → a "Sure" wrong answer → Misconception → Explain from my notes |
 | 6–7  | Anurag  | 2 · Demo        | Progress: calibration, memory per note, misconceptions, 3 months of history      |
@@ -62,21 +62,27 @@ Both accounts exist only in your local database and are saved in the demo snapsh
    - Close the round **"N · 1 Insight"** badge at the bottom left (its ×). It's a Next.js
      development badge, not part of the app.
 6. Open the folder `packages/docs/demo/files/` in Explorer. It holds the two files you upload:
-   `live-note.md` and `OS Lecture 3 - CPU Scheduling.pdf`.
+   `note-with-mistakes.md` and `OS Lecture 3 - CPU Scheduling.pdf`.
 7. Have the backup video ready to play, in case the app or the internet fails.
 
 ---
 
 ## 2. The script, click by click
 
-### Minutes 1–3 · A note becomes questions (window 1)
+### Minutes 1–3 · Fix the mistakes, then make questions (window 1)
 
-| Do                                                                                                   | Say                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Notes → New note**                                                                                 | "A student starts with their own notes. This is a new student with nothing yet."                                                                                                                                                                                           |
-| Title: `Compilers — From Source Code to Machine Code`                                                |                                                                                                                                                                                                                                                                            |
-| **Import file** → `live-note.md`. Three sections appear: lexical analysis, parsing, code generation. | "They can type, paste, or import a file."                                                                                                                                                                                                                                  |
-| **Generate questions**. Wait for "Made 3 new questions" (about 11 s).                                | While it runs: "The note is split into passages, one per section. A background worker asks the LLM for one multiple-choice question per passage, and the page updates live when it's done. The LLM only writes questions. It never decides what the student sees or when." |
+- **Do:** **Notes → New note**. Title: `Computer Networks — Revision`.
+  **Say:** "A student starts with their own notes. This is a new student with nothing yet."
+- **Do:** **Import file** → `note-with-mistakes.md`.
+  **Say:** "Notes written quickly in class often contain mistakes, and an app that quizzes you on a wrong note teaches you the mistake."
+- **Do:** **Check my notes**. Wait for "3 sentences worth checking" (about 7 s).
+  **Say:** "The AI only advises. Every sentence it quotes is checked to be really in the note, and the student decides." Point at "TCP is a connectionless protocol".
+- **Do:** click **Fix it** on all three. The note above changes.
+  **Say:** "Only edited passages are read again next time, so even an 80-page note costs about 6 cents once, and almost nothing after that."
+- **Do:** **Generate questions**. Wait for "Made 4 new questions" (10–20 s).
+  **Say:** "One question per passage, made by a background worker, and now from the corrected note. The LLM writes questions. It never decides what the student sees or when."
+
+**If the check fails or is slow:** it retries by itself for about 30 s. Don't wait: say "the AI service is busy" and import `live-note.md` into another new note instead. Don't generate questions from the uncorrected note: they would teach the mistakes.
 
 ### Minutes 3–4 · A lecture PDF (window 1)
 
@@ -138,6 +144,12 @@ Then hand over: "Vaibhav will show how we know the scheduler's predictions are a
 | A page shows an error or the app stops | In the terminal, stop with Ctrl+C and run `npm run dev` again (about 20 s). Meanwhile Vaibhav can talk over the evaluation slide.                                                                   |
 | Running late at minute 6               | Skip exam mode. Go straight to Progress, then the evaluation.                                                                                                                                       |
 
+**Gemini's free tier allows 15 calls a minute**, and each question is one call. The script uses about
+11 calls over five minutes, so it fits. Don't click Generate on several notes in a row just before.
+
+**If pages keep reloading by themselves** after starting the app: stop it, delete the folder
+`apps/web/.next/dev` (a build cache), and run `npm run dev` again.
+
 ---
 
 ## 4. Rehearsing without using up the demo
@@ -168,9 +180,10 @@ checked word for word against the notes. And the LLM never decides the schedule:
 formula, does.
 
 **"What if the student's notes are wrong?"**
-Then the question is wrong too: Retently tests what the student wrote. That's also why the course
-material from your classes matters: a shared bank of questions from your slides, beside their own
-notes.
+That's what **Check my notes** is for. In our test we hid 12 mistakes in about 30 pages of text; it
+caught 11, with no false alarms. On an 80-page note it caught all 4 we hid, and also flagged 4
+original sentences, some of them debatable. So it advises and never edits by itself. It can miss
+mistakes, and it doesn't yet compare two distant pages that contradict each other.
 
 **"Can it read handwritten notes or scanned PDFs?"**
 Not yet, only PDFs with real text. A scanned PDF gets a clear message: "This PDF has no text to

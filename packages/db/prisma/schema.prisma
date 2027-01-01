@@ -142,6 +142,7 @@ model Source {
   document Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
   chunks   Chunk[]
   pages    PdfPage[]
+  checks   PassageCheck[]
 
   @@index([ownerId])
   @@map("sources")
@@ -160,6 +161,42 @@ model PdfPage {
 
   @@id([sourceId, page])
   @@map("pdf_pages")
+}
+
+/// One passage the mistake finder has read. Its existence means "do not pay to read this text
+/// again": an edit changes the hash, so only the edited passage is checked afresh.
+model PassageCheck {
+  id            String   @id @default(uuid()) @db.Uuid
+  sourceId      String   @map("source_id") @db.Uuid
+  /// Same hash as chunks.content_hash, but short passages are checked too, so there is no relation.
+  contentHash   String   @map("content_hash")
+  promptVersion String   @map("prompt_version")
+  model         String
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  source   Source        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  findings NoteFinding[]
+
+  @@unique([sourceId, contentHash, promptVersion])
+  @@map("passage_checks")
+}
+
+/// A possible mistake in a passage. Advice only: nothing but the student changes the note.
+model NoteFinding {
+  id          String    @id @default(uuid()) @db.Uuid
+  checkId     String    @map("check_id") @db.Uuid
+  /// Verified to occur in the passage.
+  quote       String
+  problem     String
+  /// The quote rewritten correctly.
+  correction  String
+  /// Set when the student chose Ignore.
+  dismissedAt DateTime? @map("dismissed_at")
+
+  check PassageCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@index([checkId])
+  @@map("note_findings")
 }
 
 model Chunk {

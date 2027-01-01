@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { IngestRequestedJob } from "@repo/contracts";
 import { createDb, type Database } from "@repo/db";
+import { costUsd } from "@repo/llm";
 import { assertTopology, EXCHANGES, publishJob, QUEUES, type UserEvent } from "@repo/messaging";
 import { MockLanguageModelV4 } from "ai/test";
 import { type Channel, type ChannelModel, type ConfirmChannel, connect } from "amqplib";
@@ -12,8 +13,9 @@ import { INGEST_FAILED_MESSAGE } from "./consumers/ingest";
 // follow-ups and events. Only the model is fake.
 
 const RETRY_DELAY_MS = 200;
-/** What one mocked call costs: 1,000 × $0.75/M + 500 × $3.75/M (packages/llm prices). */
-const CALL_COST = 0.002625;
+const MODEL_ID = "gemini-3.5-flash";
+/** What one mocked call costs today: these tests use the real clock, and prices change by date. */
+const CALL_COST = costUsd(MODEL_ID, { inputTokens: 1_000, outputTokens: 500 }, new Date());
 
 let connection: ChannelModel;
 let publisher: ConfirmChannel;
@@ -96,7 +98,7 @@ type Reply = "mcq" | "unusable" | "throw" | "hang";
 function mockModel(reply: (call: number) => Reply = () => "mcq") {
   let call = 0;
   return new MockLanguageModelV4({
-    modelId: "gemini-3.5-flash",
+    modelId: MODEL_ID,
     doGenerate: () => {
       call++;
       const kind = reply(call);

@@ -27,6 +27,8 @@ export interface StructuredRequest<T> {
   instructions: string;
   prompt: string;
   maxOutputTokens?: number;
+  /** Lets the model reason first. Billed as output; the model's own default when left out. */
+  thinking?: "low" | "medium" | "high";
 }
 
 export interface CallUsage {
@@ -87,6 +89,9 @@ export async function generateStructured<T>(
       prompt: request.prompt,
       output: Output.object({ schema: request.schema }),
       maxOutputTokens: request.maxOutputTokens,
+      ...(request.thinking && {
+        providerOptions: { google: { thinkingConfig: { thinkingLevel: request.thinking } } },
+      }),
     });
     const usage = await logUsage(deps, { ...call, usage: result.totalUsage }, now);
     return { object: result.output, usage };

@@ -1,6 +1,6 @@
 "use client";
 
-import { DOCUMENT_MARKDOWN_MAX } from "@repo/contracts";
+import { DOCUMENT_MARKDOWN_MAX, type NoteCheck, type NoteFinding } from "@repo/contracts";
 import UniqueID from "@tiptap/extension-unique-id";
 import { Markdown } from "@tiptap/markdown";
 import {
@@ -24,6 +24,8 @@ import {
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CheckNotes } from "./check-notes";
+import { locateQuote, plainText } from "./find-quote";
 import { GenerateQuestions } from "./generate-questions";
 import { type SaveStatus, useAutosave } from "./use-autosave";
 
@@ -49,6 +51,27 @@ interface NoteEditorProps {
   /** TipTap JSON from `documents.content_json`; null for a note that was never saved. */
   initialContent: JSONContent | null;
   initialVersion: number;
+  /** What the mistake finder already knows about this note; null without a source. */
+  initialCheck: NoteCheck | null;
+}
+
+/** Replaces a finding's sentence in the editor. False when the sentence is no longer there. */
+function applyCorrection(editor: Editor, finding: NoteFinding): boolean {
+  let range: { from: number; to: number } | null = null;
+  editor.state.doc.descendants((node, pos) => {
+    if (range) return false;
+    if (!node.isTextblock) return true;
+    // One character per inline leaf (a line break), so text offsets are document offsets.
+    const text = node.textBetween(0, node.content.size, undefined, " ");
+    const found = locateQuote(text, finding.quote);
+    if (found) range = { from: pos + 1 + found.from, to: pos + 1 + found.to };
+    return false;
+  });
+  if (!range) return false;
+  const { from, to } = range as { from: number; to: number };
+  // A normal edit: it autosaves, and Ctrl+Z undoes it.
+  editor.view.dispatch(editor.state.tr.insertText(plainText(finding.correction), from, to));
+  return true;
 }
 
 /** The note's TipTap editor. Every change is autosaved as TipTap JSON and Markdown. */
@@ -57,6 +80,7 @@ export function NoteEditor({
   sourceId,
   initialContent,
   initialVersion,
+  initialCheck,
 }: NoteEditorProps) {
   const autosave = useAutosave(documentId, initialVersion);
   const { schedule, flush } = autosave;
@@ -206,6 +230,15 @@ export function NoteEditor({
           </div>
         )}
       </div>
+      {sourceId && initialCheck && (
+        <CheckNotes
+          sourceId={sourceId}
+          initial={initialCheck}
+          flush={flush}
+          onFix={(finding) => editor !== null && applyCorrection(editor, finding)}
+          disabled={!editor || locked}
+        />
+      )}
       <div className="study-panel relative flex flex-col gap-3 overflow-hidden border-review/25 bg-[linear-gradient(135deg,color-mix(in_oklab,var(--review)_7%,var(--card)),var(--card)_60%)]">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-display text-xl font-bold">Practice questions</h2>
