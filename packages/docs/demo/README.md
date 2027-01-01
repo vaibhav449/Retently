@@ -16,3 +16,13 @@ first line), **Import file**, then **Generate questions**. Each note takes 10–
 
 Review serves new questions from the newest note first, so the CS questions come before the older
 seeded ones.
+
+## The presentation (2 January 2027)
+
+- [walkthrough-anurag.md](walkthrough-anurag.md): the click-by-click script for whoever drives the
+  laptop, the set-up, what to do when something fails, and the faculty's likely questions.
+- [walkthrough-vaibhav.md](walkthrough-vaibhav.md): what changed in the last week, the opening, the
+  evaluation segment, what's next, and the backup video.
+- `files/`: the note and the lecture PDF uploaded live.
+- `save-demo.sh` / `restore-demo.sh`: save the local database before rehearsing, and put it back
+  after each run. Don't use `reset-demo.sh` for this: it deletes every answer of the account.
