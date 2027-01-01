@@ -22,6 +22,7 @@ const PRICES: Record<string, Price[]> = {
   "gemini-3.5-flash": GEMINI_3_6_FLASH,
   "gemini-3.5-flash-lite": [{ from: "2026-01-01", inputPerMTok: 0.3, outputPerMTok: 2.5 }],
   // Checked 2027-01-01.
+  "gemini-embedding-2": [{ from: "2026-04-22", inputPerMTok: 0.2, outputPerMTok: 0 }],
   "gemini-4-hydrogen": [{ from: "2027-01-01", inputPerMTok: 1.5, outputPerMTok: 7.5 }],
 };
 

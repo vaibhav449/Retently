@@ -1,13 +1,16 @@
 import { ingestRequestedJobSchema } from "@repo/contracts";
 import type { Database } from "@repo/db";
-import { ingestSource } from "@repo/ingest";
-import type { LlmDeps } from "@repo/llm";
+import { embedPassages, ingestSource, syncPassages } from "@repo/ingest";
+import type { EmbeddingModel, LlmDeps } from "@repo/llm";
 import { type Consumer, publishEvent, publishJob, QUEUES, startConsumer } from "@repo/messaging";
 import type { ConfirmChannel } from "amqplib";
 import { ingestHandlers } from "./consumers/ingest";
 
 /** An ingest job is mostly LLM calls: a few at a time is plenty, and fair across workers. */
 export const INGEST_PREFETCH = 4;
+
+/** Gemini's free tier embeds 100 texts a minute; the rest is left for questions being asked. */
+const EMBEDDED_PER_RUN = 45;
 
 /** Attempts before a failing ingest job is parked and its owner told. */
 export const INGEST_MAX_ATTEMPTS = 3;
@@ -18,6 +21,8 @@ export interface WorkerDeps {
   db: Database;
   /** The model (defaultModel in production, a mock in tests), the daily budget and the clock. */
   llm: Omit<LlmDeps, "db">;
+  /** Prepares the source for "Ask my notes" during each run. Left out: nothing is prepared. */
+  embeddingModel?: EmbeddingModel;
   /** Tests shrink these; production uses MAX_RUNS_PER_CLICK and MAX_CHUNKS_PER_RUN. */
   maxRuns?: number;
   maxChunksPerRun?: number;
@@ -28,17 +33,42 @@ export interface WorkerDeps {
  * events on the same channel. The topology must already be asserted.
  */
 export function startIngestWorker(deps: WorkerDeps): Promise<Consumer> {
-  const { channel, db } = deps;
+  const { channel, db, embeddingModel } = deps;
+  const ownerOf = async (sourceId: string) => {
+    const source = await db.source.findUnique({
+      where: { id: sourceId },
+      select: { ownerId: true },
+    });
+    return source?.ownerId ?? null;
+  };
+
+  /** Only a head start: asking a question does the same for whatever is missing. */
+  const prepareSearch = async (sourceId: string) => {
+    if (!embeddingModel) return;
+    try {
+      const ownerId = await ownerOf(sourceId);
+      if (ownerId === null) return;
+      await syncPassages(db, { sourceId });
+      await embedPassages(
+        { db, ...deps.llm, embeddingModel },
+        ownerId,
+        { sourceId },
+        EMBEDDED_PER_RUN,
+      );
+    } catch (error) {
+      console.warn(`ingest: source ${sourceId} isn't ready to search yet:`, String(error));
+    }
+  };
+
   const ingest = ingestHandlers({
-    ownerOf: async (sourceId) => {
-      const source = await db.source.findUnique({
-        where: { id: sourceId },
-        select: { ownerId: true },
-      });
-      return source?.ownerId ?? null;
+    ownerOf,
+    ingestSource: async (sourceId) => {
+      const [result] = await Promise.all([
+        ingestSource(sourceId, { db, ...deps.llm, maxChunksPerRun: deps.maxChunksPerRun }),
+        prepareSearch(sourceId),
+      ]);
+      return result;
     },
-    ingestSource: (sourceId) =>
-      ingestSource(sourceId, { db, ...deps.llm, maxChunksPerRun: deps.maxChunksPerRun }),
     itemsCreatedSince: (sourceId, since) =>
       db.item.count({
         where: { retiredAt: null, createdAt: { gte: since }, sourceChunk: { sourceId } },

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "index-notes": "tsx --env-file-if-exists=../../.env src/index-notes.ts",
     "build": "tsup",
     "start": "node dist/index.js",
     "lint": "eslint .",

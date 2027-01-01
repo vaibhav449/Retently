@@ -1,5 +1,6 @@
 export { assertWithinBudget, BudgetExceededError, spentTodayUsd } from "./budget";
 export { DEFAULT_TIME_ZONE, startOfLocalDay } from "./day";
+export { type EmbedDeps, embedTexts, passageText, queryText } from "./embed";
 export {
   EXPLAIN_INSTRUCTIONS,
   EXPLANATION_PROMPT_VERSION,
@@ -17,7 +18,16 @@ export {
   type StructuredRequest,
   type StructuredResult,
 } from "./generate";
-export { defaultModel, type LlmFeature, MODEL_IDS, type Model } from "./models";
+export {
+  defaultEmbeddingModel,
+  defaultModel,
+  EMBEDDING_DIMENSIONS,
+  EMBEDDING_MODEL_ID,
+  type EmbeddingModel,
+  type LlmFeature,
+  MODEL_IDS,
+  type Model,
+} from "./models";
 export { costUsd, priceOf, UnknownModelPriceError } from "./prices";
 /** Thrown when the model's reply does not match the schema; its tokens are already logged. */
 export { NoObjectGeneratedError } from "ai";

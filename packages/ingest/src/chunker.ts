@@ -11,6 +11,9 @@ export interface ChunkingOptions {
 
 export const DEFAULT_CHUNKING: ChunkingOptions = { minWords: 12, targetWords: 150, maxWords: 300 };
 
+/** For reading rather than asking: one sentence on its own still deserves a check or a search hit. */
+export const SHORT_CHUNKING: ChunkingOptions = { ...DEFAULT_CHUNKING, minWords: 3 };
+
 export interface ChunkDraft {
   /** The headings the chunk sits under, outermost first, e.g. "Cells › Organelles". */
   heading: string | null;

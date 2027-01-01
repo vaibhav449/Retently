@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { IngestRequestedJob } from "@repo/contracts";
 import { createDb, type Database } from "@repo/db";
-import { costUsd } from "@repo/llm";
+import { costUsd, EMBEDDING_DIMENSIONS, EMBEDDING_MODEL_ID } from "@repo/llm";
 import { assertTopology, EXCHANGES, publishJob, QUEUES, type UserEvent } from "@repo/messaging";
-import { MockLanguageModelV4 } from "ai/test";
+import { MockEmbeddingModelV4, MockLanguageModelV4 } from "ai/test";
 import { type Channel, type ChannelModel, type ConfirmChannel, connect } from "amqplib";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { startIngestWorker, type WorkerDeps } from "./app";
@@ -135,6 +135,7 @@ async function startWorker(
   model: MockLanguageModelV4,
   options: Partial<Pick<WorkerDeps, "maxRuns" | "maxChunksPerRun">> & {
     dailyBudgetUsd?: number;
+    embeddingModel?: MockEmbeddingModelV4;
   } = {},
 ) {
   const channel = await connection.createConfirmChannel();
@@ -147,6 +148,7 @@ async function startWorker(
       dailyBudgetUsd: options.dailyBudgetUsd ?? 0.5,
       clock: { now: () => new Date() },
     },
+    embeddingModel: options.embeddingModel,
     maxRuns: options.maxRuns,
     maxChunksPerRun: options.maxChunksPerRun,
   });
@@ -345,5 +347,32 @@ describe("background question generation", () => {
     expect(model.doGenerateCalls).toHaveLength(0);
     await expectQuiet(events);
     expect(await ready(QUEUES.parked)).toBe(0);
+  });
+
+  it("prepares the note for Ask my notes, and makes the questions even when that fails", async () => {
+    for (const fails of [false, true]) {
+      const { userId, sourceId } = await seedNote(2);
+      const events = await eventsFor(userId);
+      const embeddingModel = new MockEmbeddingModelV4({
+        modelId: EMBEDDING_MODEL_ID,
+        maxEmbeddingsPerCall: 100,
+        doEmbed: ({ values }) =>
+          fails
+            ? Promise.reject(new Error("quota"))
+            : Promise.resolve({
+                embeddings: values.map(() => Array<number>(EMBEDDING_DIMENSIONS).fill(0.1)),
+                warnings: [],
+              }),
+      });
+      const { consumer } = await startWorker(mockModel(), { embeddingModel });
+      await publishJob(publisher, clickJob(sourceId));
+      await eventually(() => events.length === 1);
+      await consumer.stop();
+
+      expect(events[0]).toMatchObject({ type: "ingest.completed", payload: { items_created: 2 } });
+      const embedded = { sourceId, embeddingModel: { not: null } };
+      expect(await db.passage.count({ where: { sourceId } })).toBe(2);
+      expect(await db.passage.count({ where: embedded })).toBe(fails ? 0 : 2);
+    }
   });
 });

@@ -6,9 +6,10 @@ Evaluation of the revision engine ([09-evaluation.md](../packages/docs/revision-
 | -------------- | ---------------------------------------------------------------------------- |
 | `synth/`       | Synthetic students and `npm run db:seed` (09 §5)                             |
 | `compare/`     | `npm run eval:compare`: E1, FSRS-6 vs SM-2 on the synthetic students (below) |
+| `ask/`         | `npm run eval:ask`: 30 questions for "Ask my notes", with the real models    |
 | `experiments/` | Not started: E2–E5                                                           |
 
-`eval/` depends on `@repo/revision`, `@repo/scheduler`, `@repo/db` and `@repo/contracts` through their public
+`eval/` depends on `@repo/revision`, `@repo/scheduler`, `@repo/db`, `@repo/ingest`, `@repo/llm` and `@repo/contracts` through their public
 exports only. Nothing in `packages/` depends on `eval/`.
 
 ## `npm run db:seed`
