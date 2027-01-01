@@ -141,7 +141,7 @@ describe("finding someone", () => {
     expect(found.open.map((entry) => entry.from).sort()).toEqual(["Fun", "Other"]);
   });
 
-  it("leaves out your own duels, ones you passed on, blocked people and last week's opponents", async () => {
+  it("leaves out your own duels, ones you passed on, and blocked people", async () => {
     const own = await list(ravi);
     expect(own.state).toBe("created");
     const passed = await newUser(db, "Passed");
@@ -151,21 +151,33 @@ describe("finding someone", () => {
     await db.peerBlock.create({
       data: { blockerId: blocked, blockedId: ravi, createdAt: deps.clock.now() },
     });
-    const friend = await createDuel(deps, asha, form());
-    if (friend.state !== "created") throw new Error("not created");
-    const code = (await getDuel(deps, asha, friend.duel_id)).invite_code ?? "";
-    await joinDuel(deps, ravi, code, {});
-    await list(asha, { topic: "Paging" });
 
     const paging = { topic: "Paging" };
     const seen = (await search(ravi, paging)).matches;
     expect(seen.map((entry) => entry.from)).toEqual(["Passed"]);
     expect((await search(ravi, { ...paging, seen: [seen[0]?.code] })).matches).toEqual([]);
+  });
 
-    // After a week the two may meet again. The listing itself ended after 48 hours.
+  it("puts last week's opponents after everyone else, in both lists", async () => {
+    const friend = await createDuel(deps, asha, form());
+    if (friend.state !== "created") throw new Error("not created");
+    const code = (await getDuel(deps, asha, friend.duel_id)).invite_code ?? "";
+    await joinDuel(deps, ravi, code, {});
+    const mina = await newUser(db, "Mina");
+    const names = (entries: { from: string }[]) => entries.map((entry) => entry.from);
+
+    // Asha has waited longer, and plays at Ravi's level. Mina doesn't.
+    await list(asha, { topic: "Paging" });
+    await list(mina, { topic: "Paging", difficulty: "hard" });
+    expect(names((await search(ravi, { topic: "Paging" })).matches)).toEqual(["Mina", "Asha K."]);
+    expect(names((await search(ravi, { topic: "Deadlocks" })).open)).toEqual(["Mina", "Asha K."]);
+
+    // After a week Asha is like anyone else. The listings themselves ended after 48 hours.
     deps.pass(7 * 24 * HOUR + 1);
-    await list(asha, paging);
-    expect((await search(ravi, paging)).matches.map((entry) => entry.from)).toEqual(["Asha K."]);
+    await list(asha, { topic: "Paging" });
+    await list(mina, { topic: "Paging", difficulty: "hard" });
+    expect(names((await search(ravi, { topic: "Paging" })).matches)).toEqual(["Asha K.", "Mina"]);
+    expect(names((await search(ravi, { topic: "Deadlocks" })).open)).toEqual(["Asha K.", "Mina"]);
   });
 
   it("takes a duel off the list when it is joined, cancelled, failed or too old", async () => {

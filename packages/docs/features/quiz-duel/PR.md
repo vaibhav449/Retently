@@ -40,7 +40,7 @@ Deploy web and worker together, because of the new queue.
 
 ## Tests
 
-- `npm run check` and all 302 integration tests pass. The migrations also ran on an empty database.
+- `npm run check` and all 303 integration tests pass. The migrations also ran on an empty database.
 - All 19 browser tests pass on a database seeded as in CI.
 - Two students in two visible Chrome windows, from sign-up to chat: one duel found by meaning with a note each (3 + 3 + 4 questions, ready in 30 seconds), and one joined with a friend's code, where a question ran out of time.
 - Two runs with three students on the real models, queue and socket. They covered matching by meaning, two students who start waiting at the same moment, a refused topic, a tie decided by time, a declined invitation, messages sent while one player is offline, blocking, and a stranger who gets "not found".

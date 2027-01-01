@@ -29,6 +29,8 @@ export interface SearchFields {
 
 export interface Candidate extends SearchFields {
   listedAt: Date;
+  /** The two played each other in the last week. */
+  playedLately: boolean;
   similarity: Similarity;
 }
 
@@ -40,7 +42,8 @@ const sameExam = (a: SearchFields, b: SearchFields) =>
 /**
  * Splits the waiting list into matches and the rest. A match has the same topic, purpose and exam.
  * Among matches the closest note comes first, then the same difficulty, then the longest wait;
- * among the rest the closest topic, then the longest wait. Pure.
+ * among the rest the closest topic, then the longest wait. In both, people this student played in
+ * the last week come after everyone else. Pure.
  */
 export function rank<T extends Candidate>(
   search: SearchFields,
@@ -53,41 +56,46 @@ export function rank<T extends Candidate>(
     (fits ? matches : open).push(candidate);
   }
   const byWait = (a: T, b: T) => a.listedAt.getTime() - b.listedAt.getTime();
+  const newFacesFirst = (a: T, b: T) => Number(a.playedLately) - Number(b.playedLately);
   const level = (candidate: T) => Number(candidate.difficulty === search.difficulty);
   matches.sort(
     (a, b) =>
+      newFacesFirst(a, b) ||
       (b.similarity.notes ?? -1) - (a.similarity.notes ?? -1) ||
       level(b) - level(a) ||
       byWait(a, b),
   );
-  open.sort((a, b) => (b.similarity.topic ?? -1) - (a.similarity.topic ?? -1) || byWait(a, b));
+  open.sort(
+    (a, b) =>
+      newFacesFirst(a, b) ||
+      (b.similarity.topic ?? -1) - (a.similarity.topic ?? -1) ||
+      byWait(a, b),
+  );
   return { matches, open };
 }
 
-/** People this student should not be matched with: blocked either way, or played this week. */
-async function avoided(db: Database | Tx, userId: string, now: Date): Promise<Set<string>> {
-  const [blocks, recent] = await Promise.all([
-    db.peerBlock.findMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] } }),
-    db.duelPlayer.findMany({
-      where: {
-        userId: { not: userId },
-        duel: {
-          players: { some: { userId } },
-          AND: {
-            players: {
-              some: { slot: 2, joinedAt: { gt: new Date(now.getTime() - SEARCH.rematchMs) } },
-            },
-          },
-        },
+/** People this student is never shown: themselves, and anyone blocked either way. */
+async function hidden(db: Database | Tx, userId: string): Promise<string[]> {
+  const blocks = await db.peerBlock.findMany({
+    where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+  });
+  return [userId, ...blocks.flatMap((block) => [block.blockerId, block.blockedId])];
+}
+
+/** People this student played in the last week. */
+async function opponentsLately(db: Database | Tx, userId: string, now: Date): Promise<Set<string>> {
+  const since = new Date(now.getTime() - SEARCH.rematchMs);
+  const players = await db.duelPlayer.findMany({
+    where: {
+      userId: { not: userId },
+      duel: {
+        players: { some: { userId } },
+        AND: { players: { some: { slot: 2, joinedAt: { gt: since } } } },
       },
-      select: { userId: true },
-    }),
-  ]);
-  return new Set([
-    userId,
-    ...blocks.flatMap((block) => [block.blockerId, block.blockedId]),
-    ...recent.map((player) => player.userId),
-  ]);
+    },
+    select: { userId: true },
+  });
+  return new Set(players.map((player) => player.userId));
 }
 
 /** The waiting list as this student may see it, best match first. */
@@ -101,9 +109,13 @@ export async function findMatches(
   now: Date,
   meaning: Meaning | null,
 ): Promise<DuelSearchResponse> {
+  const [notShown, lately] = await Promise.all([
+    hidden(db, userId),
+    opponentsLately(db, userId, now),
+  ]);
   const listings = await db.duelListing.findMany({
     where: {
-      userId: { notIn: [...(await avoided(db, userId, now))] },
+      userId: { notIn: notShown },
       duel: {
         joinBy: { gt: now },
         status: { in: ["waiting", "writing", "ready"] },
@@ -126,6 +138,7 @@ export async function findMatches(
     examKey: listing.duel.examKey,
     examName: listing.duel.examName,
     listedAt: listing.listedAt,
+    playedLately: lately.has(listing.userId),
     similarity: similarities[index] ?? { sameTopic: false, topic: null, notes: null },
   }));
   const { matches, open } = rank(

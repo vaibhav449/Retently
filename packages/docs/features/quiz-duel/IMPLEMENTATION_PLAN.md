@@ -376,10 +376,10 @@ Duels are not live, so two people never have to be online together. There is no 
 2. The server turns the topic into a vector (an embedding). If a note is picked, it makes a second vector from the note's title, headings and opening text. Only what this search needs is embedded, never everyone's notes.
 3. One query reads the waiting list:
 
-| Step           | Rule                                                                                                                                                      |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Must be true   | The same topic (similarity above a threshold), the same purpose and exam, not blocked either way, not yourself, not someone you played in the last 7 days |
-| Then ranked by | How similar the two notes are, then the same difficulty, then who has waited longest                                                                      |
+| Step           | Rule                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Must be true   | The same topic (similarity above a threshold), the same purpose and exam, not blocked either way, not yourself                                |
+| Then ranked by | People you haven't played in the last 7 days first, then how similar the two notes are, then the same difficulty, then who has waited longest |
 
 4. The student sees the best match: "Ravi K. · CPU scheduling · medium · GATE CS · notes: very similar", with **Join** and **Next**. They play at the waiting duel's level.
 5. If two students tap Join on the same duel, one gets it and the other is shown the next match.
