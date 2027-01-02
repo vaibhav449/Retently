@@ -1,0 +1,38 @@
+{
+  "name": "@repo/duels",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "eval": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local scripts/eval.ts",
+    "eval:topics": "tsx --env-file-if-exists=../../.env scripts/topics.ts",
+    "reports": "tsx --env-file-if-exists=../../.env scripts/reports.ts"
+  },
+  "dependencies": {
+    "@repo/contracts": "*",
+    "@repo/db": "*",
+    "@repo/ingest": "*",
+    "@repo/llm": "*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "ai": "7.0.146",
+    "eslint": "9.39.5",
+    "pg": "8.16.3",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

@@ -3,6 +3,20 @@ import type { z } from "zod";
 import { citationSchema } from "./citation";
 import { generateQuestionsQueuedResponseSchema } from "./document";
 import {
+  chatMessageSchema,
+  duelAnswerResponseSchema,
+  duelInvitationSchema,
+  duelListingSchema,
+  duelListResponseSchema,
+  duelNextResponseSchema,
+  duelQuestionSchema,
+  duelResultQuestionSchema,
+  duelRoomSchema,
+  duelSchema,
+  duelSearchResponseSchema,
+  duelSummarySchema,
+} from "./duel";
+import {
   examForecastSchema,
   examInputSchema,
   examListResponseSchema,
@@ -12,6 +26,9 @@ import {
 import * as fixtures from "./fixtures";
 import { itemSchema, mcqItemSchema } from "./item";
 import {
+  chatMessageEventSchema,
+  duelGenerateJobSchema,
+  duelUpdatedEventSchema,
   ingestCompletedEventSchema,
   ingestFailedEventSchema,
   ingestRequestedJobSchema,
@@ -78,6 +95,22 @@ const cases: [string, z.ZodType, unknown][] = [
   ["examForecastInfeasibleFixture", examForecastSchema, fixtures.examForecastInfeasibleFixture],
   ["examForecastPassedFixture", examForecastSchema, fixtures.examForecastPassedFixture],
   ["examForecastNoItemsFixture", examForecastSchema, fixtures.examForecastNoItemsFixture],
+  ["duelQuestionFixture", duelQuestionSchema, fixtures.duelQuestionFixture],
+  ["duelNextFixture", duelNextResponseSchema, fixtures.duelNextFixture],
+  ["duelAnswerResponseFixture", duelAnswerResponseSchema, fixtures.duelAnswerResponseFixture],
+  ["duelWaitingFixture", duelSchema, fixtures.duelWaitingFixture],
+  ["duelFinishedFixture", duelSchema, fixtures.duelFinishedFixture],
+  ["duelResultQuestionFixture", duelResultQuestionSchema, fixtures.duelResultQuestionFixture],
+  ["duelSummaryFixture", duelSummarySchema, fixtures.duelSummaryFixture],
+  ["duelListFixture", duelListResponseSchema, fixtures.duelListFixture],
+  ["duelListingFixture", duelListingSchema, fixtures.duelListingFixture],
+  ["duelSearchFixture", duelSearchResponseSchema, fixtures.duelSearchFixture],
+  ["duelInvitationFixture", duelInvitationSchema, fixtures.duelInvitationFixture],
+  ["chatMessageFixture", chatMessageSchema, fixtures.chatMessageFixture],
+  ["duelRoomFixture", duelRoomSchema, fixtures.duelRoomFixture],
+  ["duelGenerateJobFixture", duelGenerateJobSchema, fixtures.duelGenerateJobFixture],
+  ["duelUpdatedEventFixture", duelUpdatedEventSchema, fixtures.duelUpdatedEventFixture],
+  ["chatMessageEventFixture", chatMessageEventSchema, fixtures.chatMessageEventFixture],
 ];
 
 describe("fixtures", () => {

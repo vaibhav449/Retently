@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dobSchema, MINIMUM_AGE } from "@/lib/age";
 import { authClient } from "@/lib/auth-client";
+import { AuthLink, nextAfterAuth } from "../auth-link";
 
 export function SignupForm() {
   const router = useRouter();
@@ -48,7 +48,7 @@ export function SignupForm() {
       setPending(false);
       return;
     }
-    router.replace("/");
+    router.replace(nextAfterAuth());
     router.refresh();
   }
 
@@ -106,10 +106,7 @@ export function SignupForm() {
             {pending ? "Creating account…" : "Create account"}
           </Button>
           <p className="text-muted-foreground text-sm">
-            Already have an account?{" "}
-            <Link href="/login" className="text-primary font-semibold hover:underline">
-              Sign in
-            </Link>
+            Already have an account? <AuthLink page="/login">Sign in</AuthLink>
           </p>
         </CardFooter>
       </form>

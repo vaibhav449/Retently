@@ -50,22 +50,23 @@ the VM). Each parked job has `x-reason` and `x-attempt` headers.
 
 ## Environment
 
-| Variable                       | Required | Default | Notes                                                         |
-| ------------------------------ | -------- | ------- | ------------------------------------------------------------- |
-| `RABBITMQ_URL`                 | yes      |         | `amqp://…`                                                    |
-| `DATABASE_URL`                 | yes      |         |                                                               |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | yes      |         | Without it the worker exits at start-up, naming the variable. |
-| `LLM_DAILY_BUDGET_USD`         | no       | `0.5`   | Per student per local day, at paid-tier prices.               |
-| `HEALTH_PORT`                  | no       | `4001`  | `GET /health`                                                 |
+| Variable                       | Required | Default | Notes                                                             |
+| ------------------------------ | -------- | ------- | ----------------------------------------------------------------- |
+| `RABBITMQ_URL`                 | yes      |         | `amqp://…`                                                        |
+| `DATABASE_URL`                 | yes      |         |                                                                   |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | yes      |         | Without it the worker exits at start-up, naming the variable.     |
+| `LLM_API_KEY`                  | no       |         | An OpenAI key, for duel questions. Without it Gemini writes them. |
+| `LLM_DAILY_BUDGET_USD`         | no       | `0.5`   | Per student per local day, at paid-tier prices.                   |
+| `HEALTH_PORT`                  | no       | `4001`  | `GET /health`                                                     |
 
-Locally these come from the root `.env` (see `.env.example`). In production `deploy/compose.prod.yml`
+Locally these come from the root `.env` and `.env.local` (see `.env.example`). In production `deploy/compose.prod.yml`
 passes them, and `compose up` refuses to start without the key.
 
 ## Run it
 
 ```sh
 npm run infra:up                          # Postgres and RabbitMQ
-npm run dev --workspace @repo/worker      # tsx watch, reads ../../.env
+npm run dev --workspace @repo/worker      # tsx watch, reads ../../.env and ../../.env.local
 ```
 
 Without a key the worker prints the reason and exits, while `tsx watch` keeps watching, so the
@@ -74,7 +75,7 @@ realtime on `PORT=4100` (`NEXT_PUBLIC_REALTIME_URL=ws://localhost:4100` and `RAB
 `apps/web/.env.local`).
 
 `npm run build` bundles the `@repo/*` packages into `dist/`; everything in `dependencies` (amqplib,
-Prisma, `ai`, `@ai-sdk/google`, zod) stays external and is installed in the Docker image.
+Prisma, `ai`, `@ai-sdk/google`, `@ai-sdk/openai`, zod) stays external and is installed in the Docker image.
 
 ## Tests
 

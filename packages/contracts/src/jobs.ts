@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatMessageSchema } from "./duel";
 import { wsEnvelopeSchema } from "./ws";
 
 /**
@@ -57,7 +58,36 @@ export const ingestFailedEventSchema = wsEnvelopeSchema.extend({
   }),
 });
 
+/** Write the questions of a duel: its topic, level and notes are read when the job runs. */
+export const duelGenerateJobSchema = z.strictObject({
+  type: z.literal("duel.generate"),
+  v: z.literal(1),
+  duel_id: z.uuid(),
+});
+
+/**
+ * Something about a duel changed. Sent to both players; the page then reads the duel again over
+ * HTTP, so a lost event does no harm.
+ */
+export const duelUpdatedEventSchema = wsEnvelopeSchema.extend({
+  type: z.literal("duel.updated"),
+  payload: z.strictObject({
+    duel_id: z.uuid(),
+    change: z.enum(["joined", "ready", "failed", "progress", "finished", "discussion"]),
+  }),
+});
+
+/** A message in a discussion room, to both players (the sender may have other tabs open). */
+export const chatMessageEventSchema = wsEnvelopeSchema.extend({
+  type: z.literal("chat.message"),
+  payload: z.strictObject({ duel_id: z.uuid(), message: chatMessageSchema }),
+});
+
 export type IngestRequestedJob = z.infer<typeof ingestRequestedJobSchema>;
 export type IngestCompletedEvent = z.infer<typeof ingestCompletedEventSchema>;
 export type IngestCompletedPayload = IngestCompletedEvent["payload"];
 export type IngestFailedEvent = z.infer<typeof ingestFailedEventSchema>;
+export type DuelGenerateJob = z.infer<typeof duelGenerateJobSchema>;
+export type DuelUpdatedEvent = z.infer<typeof duelUpdatedEventSchema>;
+export type DuelChange = DuelUpdatedEvent["payload"]["change"];
+export type ChatMessageEvent = z.infer<typeof chatMessageEventSchema>;

@@ -16,6 +16,7 @@
     "@base-ui/react": "1.8.0",
     "@repo/contracts": "*",
     "@repo/db": "*",
+    "@repo/duels": "*",
     "@repo/ingest": "*",
     "@repo/llm": "*",
     "@repo/messaging": "*",

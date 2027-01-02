@@ -21,6 +21,7 @@ export {
   type IngestDeps,
   type IngestResult,
   ingestSource,
+  loadDrafts,
   MAX_CHUNKS_PER_RUN,
 } from "./ingest";
 export {

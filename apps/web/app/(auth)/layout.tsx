@@ -1,8 +1,6 @@
-﻿import { Suspense } from "react";
-import { Logo } from "@/components/logo";
+﻿import { Logo } from "@/components/logo";
 import { AuthOrbit } from "@/components/react-bits/auth-4";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { RedirectIfSignedIn } from "./redirect-if-signed-in";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -17,9 +15,6 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         </div>
       </section>
       <AuthOrbit />
-      <Suspense>
-        <RedirectIfSignedIn />
-      </Suspense>
     </main>
   );
 }

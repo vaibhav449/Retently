@@ -1,4 +1,10 @@
 import {
+  type ChatMessageEvent,
+  chatMessageEventSchema,
+  type DuelGenerateJob,
+  duelGenerateJobSchema,
+  type DuelUpdatedEvent,
+  duelUpdatedEventSchema,
   type IngestCompletedEvent,
   ingestCompletedEventSchema,
   type IngestFailedEvent,
@@ -9,8 +15,21 @@ import {
 import type { ConfirmChannel, Options } from "amqplib";
 import { EXCHANGES } from "./topology";
 
-export type Job = IngestRequestedJob;
-export type UserEvent = IngestCompletedEvent | IngestFailedEvent;
+export type Job = IngestRequestedJob | DuelGenerateJob;
+export type UserEvent =
+  IngestCompletedEvent | IngestFailedEvent | DuelUpdatedEvent | ChatMessageEvent;
+
+/** The contract each message is checked against before it leaves. */
+const JOB_SCHEMAS = {
+  "ingest.requested": ingestRequestedJobSchema,
+  "duel.generate": duelGenerateJobSchema,
+} as const;
+const EVENT_SCHEMAS = {
+  "ingest.completed": ingestCompletedEventSchema,
+  "ingest.failed": ingestFailedEventSchema,
+  "duel.updated": duelUpdatedEventSchema,
+  "chat.message": chatMessageEventSchema,
+} as const;
 
 /**
  * Publishes and waits for the broker's confirm for this message, so "sent" means RabbitMQ has
@@ -33,7 +52,7 @@ export function publishConfirmed(
 
 /** Sends a job to the worker. Checked against its contract before it leaves. */
 export async function publishJob(ch: ConfirmChannel, job: Job): Promise<void> {
-  const body = ingestRequestedJobSchema.parse(job);
+  const body = JOB_SCHEMAS[job.type].parse(job);
   await publishConfirmed(ch, EXCHANGES.jobs, body.type, Buffer.from(JSON.stringify(body)), {
     persistent: true,
     contentType: "application/json",
@@ -50,10 +69,7 @@ export async function publishEvent(
   userId: string,
   event: UserEvent,
 ): Promise<void> {
-  const body =
-    event.type === "ingest.completed"
-      ? ingestCompletedEventSchema.parse(event)
-      : ingestFailedEventSchema.parse(event);
+  const body = EVENT_SCHEMAS[event.type].parse(event);
   await publishConfirmed(
     ch,
     EXCHANGES.events,

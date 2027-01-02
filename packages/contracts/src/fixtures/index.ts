@@ -457,3 +457,5 @@ export const examForecastNoItemsFixture: ExamForecast = {
   status: "no_items",
   headline: { status: "no_items" },
 };
+
+export * from "./duel";

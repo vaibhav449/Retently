@@ -31,7 +31,7 @@ const QUEUE_UNAVAILABLE = {
 } as const;
 
 /** Rejects when `work` has not settled within `ms`. */
-function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
+export function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`no confirm within ${ms} ms`)), ms);

@@ -185,13 +185,13 @@ Built and tested on the sample curriculum, so this phase does not wait for the c
 
 Kept from the master plan, now after the study work. Answers from these features carry their own `context`, so the analysis can include or exclude them.
 
-| Anurag                                                                                  | Vaibhav                                                                      |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| - [ ] Photos of handwritten notes → Gemini vision → a markdown note → the same pipeline | - [ ] Duels: tables, lobby, runtime, UI, `recordReview({ context: 'duel' })` |
-| - [ ] Consent and privacy settings for matching                                         | - [ ] Peer matching, with complementary mastery as an opt-in signal          |
-| - [ ] Profile and match screens                                                         | - [ ] Block, report and rate limits before any match is shown                |
-| - [ ] Embedding and moderation hooks for the matching worker                            | - [ ] Load checks: queue, realtime, duels                                    |
-| - [ ] Landing page and public onboarding                                                | - [ ] LLM cost per student per day in the weekly report                      |
+| Anurag                                                                                  | Vaibhav                                                                                                                                    |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| - [ ] Photos of handwritten notes → Gemini vision → a markdown note → the same pipeline | - [ ] Duels: [built ahead of plan](features/quiz-duel/IMPLEMENTATION_PLAN.md), without `recordReview()` (D-67); to do: matching by meaning |
+| - [ ] Consent and privacy settings for matching                                         | - [ ] Peer matching, with complementary mastery as an opt-in signal                                                                        |
+| - [ ] Profile and match screens                                                         | - [ ] Block, report and rate limits before any match is shown                                                                              |
+| - [ ] Embedding and moderation hooks for the matching worker                            | - [ ] Load checks: queue, realtime, duels                                                                                                  |
+| - [ ] Landing page and public onboarding                                                | - [ ] LLM cost per student per day in the weekly report                                                                                    |
 
 ### P5 · End of semester and the papers (26 Apr → 30 Jun)
 

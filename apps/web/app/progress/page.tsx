@@ -109,7 +109,7 @@ async function ProgressPanels() {
         />
       </dl>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
         <section aria-labelledby="calibration" className="study-panel flex flex-col gap-1">
           <h2 id="calibration" className="font-display text-xl font-bold">
             Confidence vs. accuracy
@@ -344,7 +344,7 @@ function Mastery({ topics }: { topics: Progress["topics"] }) {
     );
   }
   return (
-    <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+    <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
       {topics.map((topic) => {
         const { mastery } = topic;
         const band =

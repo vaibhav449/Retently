@@ -10,8 +10,11 @@ export interface ConsumerOptions<T> {
   prefetch: number;
   /** Attempts before a failing job is parked. */
   maxAttempts: number;
-  /** Throws to fail the attempt; returning acks the job. Must be safe to run twice. */
-  handle(job: T): Promise<void>;
+  /**
+   * Throws to fail the attempt; returning acks the job. Must be safe to run twice. `attempt` counts
+   * from 1, so a handler can do its last try differently.
+   */
+  handle(job: T, attempt: number): Promise<void>;
   /** Runs once, after a job is parked for good. */
   onGaveUp?(job: T, reason: string): Promise<void>;
 }
@@ -44,7 +47,7 @@ export async function startConsumer<T>(
 
     const attempt = attemptOf(msg);
     try {
-      await options.handle(job);
+      await options.handle(job, attempt);
       ch.ack(msg);
     } catch (error) {
       const outcome = decideOnError(error, attempt, options.maxAttempts);

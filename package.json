@@ -29,6 +29,8 @@
     "eval:ask": "npm run ask --workspace @repo/eval --",
     "notes:index": "npm run index-notes --workspace @repo/worker --",
     "eval:compare": "npm run compare --workspace @repo/eval --",
+    "eval:topics": "npm run eval:topics --workspace @repo/duels",
+    "eval:duels": "npm run eval --workspace @repo/duels --",
     "eval:snapshot": "npm run compare:snapshot --workspace @repo/eval",
     "engine:rebuild": "npm run engine:rebuild --workspace @repo/revision",
     "engine:check": "npm run engine:check --workspace @repo/revision"

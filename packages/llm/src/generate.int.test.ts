@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createDb, type Database } from "@repo/db";
+import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { z } from "zod";
@@ -140,6 +141,22 @@ describe("generateStructured", () => {
     expect(rows[0]).toMatchObject({ inputTokens: 1_000, outputTokens: 500 });
   });
 
+  it("asks OpenAI not to store the call, and passes the thinking level to either provider", async () => {
+    const userId = await seedUser();
+    const model = mockModel(JSON.stringify({ answer: "Mitochondrion" }));
+
+    await generateStructured(depsWith(model), request(userId));
+    await generateStructured(depsWith(model), { ...request(userId), thinking: "low" });
+
+    expect(model.doGenerateCalls.map((call) => call.providerOptions)).toEqual([
+      { openai: { store: false } },
+      {
+        google: { thinkingConfig: { thinkingLevel: "low" } },
+        openai: { store: false, reasoningEffort: "low" },
+      },
+    ]);
+  });
+
   it("gives up on a model that hangs, without retrying", async () => {
     const userId = await seedUser();
     const model = new MockLanguageModelV4({
@@ -154,6 +171,33 @@ describe("generateStructured", () => {
       generateStructured(depsWith(model), { ...request(userId), timeoutMs: 20 }),
     ).rejects.toThrow();
     expect(model.doGenerateCalls).toHaveLength(1);
+  });
+
+  it("retries within the time limit when asked to", async () => {
+    const userId = await seedUser();
+    let calls = 0;
+    const reply = mockModel(JSON.stringify({ answer: "Mitochondrion" }));
+    const model = new MockLanguageModelV4({
+      modelId: "gemini-3.5-flash",
+      doGenerate: (options) => {
+        calls += 1;
+        if (calls === 1) {
+          return Promise.reject(
+            new APICallError({
+              message: "high demand",
+              url: "https://model.invalid",
+              requestBodyValues: {},
+              statusCode: 503,
+            }),
+          );
+        }
+        return reply.doGenerate(options);
+      },
+    });
+
+    const ask = { ...request(userId), timeoutMs: 20_000, retries: 1 };
+    expect((await generateStructured(depsWith(model), ask)).object.answer).toBe("Mitochondrion");
+    expect(calls).toBe(2);
   });
 
   it("refuses a model with no price before calling it", async () => {

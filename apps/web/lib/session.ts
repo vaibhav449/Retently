@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "./auth";
+import { loginPath } from "./next-path";
 
 /**
  * The real session check: looks the cookie's token up in the `sessions` table.
@@ -14,8 +15,9 @@ export async function getSession() {
   return getAuth().api.getSession({ headers: requestHeaders });
 }
 
-export async function requireUser() {
+/** The signed-in user. Others go to /login, and come back to `next` when it is given. */
+export async function requireUser(next?: string) {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session) redirect(loginPath(next));
   return session.user;
 }

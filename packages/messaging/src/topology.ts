@@ -12,6 +12,7 @@ export const EXCHANGES = {
 
 export const QUEUES = {
   ingest: "ingest",
+  duels: "duels",
   retryWait: "jobs.retry.wait",
   /** Jobs that gave up. Nothing leaves it on its own: a person looks at what lands here. */
   parked: "jobs.parked",
@@ -46,18 +47,25 @@ export async function assertTopology(
   // No dead-letter exchange on the parking lot: whatever lands here stays.
   await ch.assertQueue(QUEUES.parked, { durable: true, arguments: { "x-queue-type": "quorum" } });
 
-  await ch.assertQueue(QUEUES.ingest, {
-    durable: true,
-    arguments: {
-      "x-queue-type": "quorum",
-      "x-delivery-limit": DELIVERY_LIMIT,
-      // Any dead letter, such as a crash loop past the delivery limit, goes straight to the
-      // parking lot. Through the retry room, RabbitMQ could drop it as a dead-letter cycle (07).
-      "x-dead-letter-exchange": "",
-      "x-dead-letter-routing-key": QUEUES.parked,
-    },
-  });
-  await ch.bindQueue(QUEUES.ingest, EXCHANGES.jobs, "ingest.requested");
+  // One queue per kind of work, so a long note being ingested never holds up a duel.
+  const work = [
+    [QUEUES.ingest, "ingest.requested"],
+    [QUEUES.duels, "duel.generate"],
+  ] as const;
+  for (const [queue, jobType] of work) {
+    await ch.assertQueue(queue, {
+      durable: true,
+      arguments: {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": DELIVERY_LIMIT,
+        // Any dead letter, such as a crash loop past the delivery limit, goes straight to the
+        // parking lot. Through the retry room, RabbitMQ could drop it as a dead-letter cycle (07).
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": QUEUES.parked,
+      },
+    });
+    await ch.bindQueue(queue, EXCHANGES.jobs, jobType);
+  }
 
   // One waiting room for every job type. On expiry a job goes back to `jobs` with its own
   // routing key, so it returns to the queue it came from.

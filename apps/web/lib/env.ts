@@ -30,11 +30,19 @@ export function getServerEnv(): ServerEnv {
   return cached;
 }
 
-const llmEnvSchema = z.object({
-  /** A Google AI Studio key; @ai-sdk/google reads it from process.env itself. */
-  GOOGLE_GENERATIVE_AI_API_KEY: z.string().trim().min(1),
+const budgetSchema = z.object({
   /** What one student's LLM calls may cost per local day, in USD (shared with the worker). */
   LLM_DAILY_BUDGET_USD: z.coerce.number().positive().default(0.5),
+});
+
+/** The daily budget alone: a duel checks it before queueing, and needs no model key for that. */
+export function getLlmBudget(): number {
+  return budgetSchema.parse(process.env).LLM_DAILY_BUDGET_USD;
+}
+
+const llmEnvSchema = budgetSchema.extend({
+  /** A Google AI Studio key; @ai-sdk/google reads it from process.env itself. */
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().trim().min(1),
 });
 
 export type LlmEnv = z.infer<typeof llmEnvSchema>;

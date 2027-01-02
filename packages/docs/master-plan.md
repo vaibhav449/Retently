@@ -215,13 +215,13 @@ gantt
 
 ### M4 · Graph products: matching and duels (2027-03-08 → 2027-04-04)
 
-**Exit:** opt-in peer matching that can use mastery; friend-code duels whose answers flow into the graph.
+**Exit:** opt-in peer matching that can use mastery; friend-code duels (built early; since D-67 their answers stay out of the graph).
 
 | Anurag                                                                          | Vaibhav                                                                                                                                     |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | - [ ] Consent and privacy settings UI (discoverable, use my learning data)      | - [ ] Peer matching per [features/peer-matching](features/peer-matching/implementation.md), with complementary mastery as an opt-in feature |
 | - [ ] Profile and match screens in the app shell                                | - [ ] Block, report and rate limits before any match is shown                                                                               |
-| - [ ] Embedding and moderation hooks the matching worker needs (`packages/llm`) | - [ ] Duels: tables, lobby, runtime, UI, `recordReview({ context: 'duel' })`                                                                |
+| - [ ] Embedding and moderation hooks the matching worker needs (`packages/llm`) | - [ ] Duels: [built ahead of plan](features/quiz-duel/IMPLEMENTATION_PLAN.md), without `recordReview()` (D-67); to do: matching by meaning  |
 
 ### M5 · Public beta (2027-04-05 → 2027-04-30)
 
