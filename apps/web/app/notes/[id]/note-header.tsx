@@ -80,9 +80,11 @@ export function NoteHeader({ id, title }: { id: string; title: string }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <form onSubmit={rename} className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <Label htmlFor={inputId}>Title</Label>
+      <form onSubmit={rename} className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <Label htmlFor={inputId} className="sr-only">
+            Title
+          </Label>
           <Input
             id={inputId}
             value={draft}
@@ -90,15 +92,15 @@ export function NoteHeader({ id, title }: { id: string; title: string }) {
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => void rename()}
             disabled={deleting}
-            className="font-display h-15 border-transparent bg-transparent px-0 text-3xl font-bold tracking-tight dark:bg-transparent md:text-4xl"
+            className="hover:bg-accent focus-visible:bg-card -ms-2 h-11 border-transparent bg-transparent px-2 text-2xl font-semibold text-ellipsis shadow-none hover:border-transparent md:text-2xl"
           />
         </div>
-        <Button type="button" variant="outline" onClick={remove} disabled={deleting}>
-          <Trash2 />
+        <Button type="button" variant="ghost" onClick={remove} disabled={deleting}>
+          <Trash2 aria-hidden />
           {deleting ? "Deleting…" : "Delete"}
         </Button>
       </form>
-      <p aria-live="polite" className="text-muted-foreground text-xs empty:hidden">
+      <p aria-live="polite" className="text-muted-foreground text-[0.8125rem] empty:hidden">
         {saving ? "Saving…" : null}
       </p>
       {error && (

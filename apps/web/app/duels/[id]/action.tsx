@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { failureText } from "@/lib/duel-client";
-import { DUEL_BUTTON, Problem } from "../parts";
+import { Problem } from "../parts";
 
 /** Runs one action on the duel, and shows the duel it answers with. */
 export type Act = (path: string, body?: unknown) => Promise<void>;
@@ -36,7 +36,8 @@ export function ActionButton({
     <div className="flex flex-col items-start gap-2">
       <Button
         variant={variant}
-        className={variant === "default" ? DUEL_BUTTON : undefined}
+        // Its text, not its invisible box, lines up with what is above.
+        className={variant === "ghost" ? "-ms-3.5" : undefined}
         disabled={busy}
         onClick={() => void run()}
       >

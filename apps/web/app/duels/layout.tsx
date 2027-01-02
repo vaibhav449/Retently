@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 
 export default function SectionLayout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <AppHeader />
-      {children}
-    </>
-  );
+  return <AppShell section="duels">{children}</AppShell>;
 }

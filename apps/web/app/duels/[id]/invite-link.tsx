@@ -2,11 +2,11 @@
 
 import { Check, Copy, Share2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LocalTime } from "../local-time";
-import { DUEL_BUTTON } from "../parts";
 
 /** The invitation link, to copy or to share from a phone. */
 export function InviteLink({
@@ -52,34 +52,35 @@ export function InviteLink({
   }
 
   return (
-    <section className="study-panel flex flex-col gap-3">
-      <h2 className="font-display text-xl font-bold">
-        {listed ? "You can also invite a friend" : "Send your friend this link"}
-      </h2>
-      <Label htmlFor={id} className="sr-only">
-        Invitation link
-      </Label>
-      <div className="flex flex-wrap gap-2">
+    <Panel>
+      <PanelHead title={listed ? "You can also invite a friend" : "Send your friend this link"} />
+      <PanelBody className="flex flex-wrap gap-2 p-3">
+        <Label htmlFor={id} className="sr-only">
+          Invitation link
+        </Label>
         <Input
           id={id}
           readOnly
           value={url}
           onFocus={(event) => event.target.select()}
-          className="min-w-0 flex-1 basis-56"
+          className="w-auto flex-1 basis-56"
         />
-        <Button className={`${DUEL_BUTTON} h-11`} onClick={() => void copy()}>
+        <Button size="lg" onClick={() => void copy()}>
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
           <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
         </Button>
-        <Button variant="outline" className="h-11" onClick={() => void share()}>
+        <Button size="lg" variant="outline" onClick={() => void share()}>
           <Share2 aria-hidden />
           Share
         </Button>
-      </div>
-      <p className="text-muted-foreground text-sm">
-        Or tell them the code <strong className="text-foreground font-mono">{code}</strong>. The
-        first person to open it can join, until <LocalTime iso={joinBy} />.
-      </p>
-    </section>
+      </PanelBody>
+      <PanelFoot>
+        <p>
+          Or tell them the code{" "}
+          <strong className="text-foreground font-mono font-medium">{code}</strong>. The first
+          person to open it can join, until <LocalTime iso={joinBy} />.
+        </p>
+      </PanelFoot>
+    </Panel>
   );
 }

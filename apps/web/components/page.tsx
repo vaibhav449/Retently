@@ -1,64 +1,46 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { type Section, SECTIONS } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
-/** The content column every signed-in page uses. */
+/**
+ * The content column every signed-in page uses. It starts at the same place on every page;
+ * "reading" keeps the lines short, for forms and text.
+ */
 export function PageShell({
   children,
   className,
-  width = "default",
+  width = "reading",
 }: {
   children: ReactNode;
   className?: string;
-  width?: "default" | "wide";
+  width?: "reading" | "wide";
 }) {
   return (
-    <main
-      className={cn(
-        "mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-8 sm:px-8 sm:py-11 lg:gap-8",
-        width === "wide" ? "max-w-[78rem]" : "max-w-4xl",
-        className,
-      )}
-    >
-      {children}
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-10">
+      <div className={cn("flex flex-col gap-6", width === "reading" && "max-w-3xl", className)}>
+        {children}
+      </div>
     </main>
   );
 }
 
-/** A page's title, its section badge, a line about it, and its main action. */
+/** A page's title, a line about it, and its main action. */
 export function PageHeader({
   title,
   description,
   action,
-  section,
 }: {
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
-  section?: Section;
 }) {
-  const meta = section ? SECTIONS[section] : null;
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex min-w-0 flex-col gap-3">
-        {meta && (
-          <span
-            className="hue-chip self-start"
-            style={{ "--hue": meta.hue } as React.CSSProperties}
-          >
-            <meta.icon aria-hidden className="size-3.5" />
-            {meta.label}
-          </span>
-        )}
-        <h1 className="font-display text-4xl leading-[1.02] font-bold tracking-tight sm:text-5xl">
-          {title}
-        </h1>
+    <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="text-2xl font-semibold text-balance">{title}</h1>
         {description && (
-          <p className="text-muted-foreground max-w-xl text-sm leading-relaxed sm:text-base">
-            {description}
-          </p>
+          <p className="text-muted-foreground max-w-2xl text-sm text-pretty">{description}</p>
         )}
       </div>
       {action}
@@ -71,19 +53,19 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="text-muted-foreground hover:text-foreground flex items-center gap-1 self-start text-sm font-medium transition-colors"
+      className="text-muted-foreground hover:text-foreground -mb-3 flex items-center gap-1.5 self-start rounded-sm text-sm transition-colors"
     >
-      <ArrowLeft aria-hidden className="size-4" />
+      <ArrowLeft aria-hidden className="size-3.5" />
       {children}
     </Link>
   );
 }
 
-/** A soft loading line for Suspense fallbacks. */
+/** What is being fetched, for Suspense fallbacks. */
 export function Loading({ children }: { children: ReactNode }) {
   return (
     <p className="text-muted-foreground flex items-center gap-2 text-sm">
-      <span aria-hidden className="bg-primary/60 size-2 animate-pulse rounded-full" />
+      <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
       {children}
     </p>
   );

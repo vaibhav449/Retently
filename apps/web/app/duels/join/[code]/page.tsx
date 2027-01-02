@@ -5,13 +5,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink, Loading, PageHeader, PageShell } from "@/components/page";
-import { Notice } from "@/components/question";
+import { Empty, Panel, PanelBody } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
 import { noteOptions } from "@/lib/duel-notes";
 import { duelDeps } from "@/lib/duels";
 import { requireUser } from "@/lib/session";
 import { LocalTime } from "../../local-time";
-import { DUEL_HUE, SetupChips } from "../../parts";
+import { SetupLine } from "../../parts";
 import { JoinForm } from "./join-form";
 
 export const metadata: Metadata = { title: "Join a duel · Retently" };
@@ -38,9 +38,8 @@ async function Invitation({ params }: Pick<PageProps<"/duels/join/[code]">, "par
 
   if (typeof found === "string") {
     return (
-      <Notice
-        hue={DUEL_HUE}
-        icon={<SearchX aria-hidden className="size-6" />}
+      <Empty
+        icon={<SearchX aria-hidden />}
         title="You can't join this duel"
         action={
           <Link href="/duels/new" className={buttonVariants({ variant: "outline" })}>
@@ -49,7 +48,7 @@ async function Invitation({ params }: Pick<PageProps<"/duels/join/[code]">, "par
         }
       >
         {found}
-      </Notice>
+      </Empty>
     );
   }
   if (found.state === "player") redirect(`/duels/${found.duel_id}`);
@@ -57,23 +56,24 @@ async function Invitation({ params }: Pick<PageProps<"/duels/join/[code]">, "par
   return (
     <>
       <PageHeader
-        section="duels"
         title={`${found.from} challenges you`}
         description={
           <>
-            Ten questions on <strong className="text-foreground">{found.topic}</strong>. You can
-            join until <LocalTime iso={found.join_by} />, and then have 48 hours to play.
+            Ten questions on <strong className="text-foreground font-medium">{found.topic}</strong>.
+            You can join until <LocalTime iso={found.join_by} />, and then have 48 hours to play.
           </>
         }
       />
-      <section className="study-panel flex flex-col gap-5">
-        <SetupChips duel={found} />
-        <JoinForm
-          code={code}
-          notes={found.with_notes ? await noteOptions(user.id) : null}
-          from={found.from}
-        />
-      </section>
+      <Panel>
+        <PanelBody className="flex flex-col gap-5 p-4 sm:p-5">
+          <SetupLine duel={found} />
+          <JoinForm
+            code={code}
+            notes={found.with_notes ? await noteOptions(user.id) : null}
+            from={found.from}
+          />
+        </PanelBody>
+      </Panel>
     </>
   );
 }

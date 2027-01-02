@@ -22,6 +22,7 @@ import {
   Upload,
 } from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { Panel, PanelBody, PanelHead } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CheckNotes } from "./check-notes";
@@ -99,7 +100,7 @@ export function NoteEditor({
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: {
-        class: "tiptap min-h-96 px-5 py-7 text-base leading-8 outline-none sm:px-9",
+        class: "tiptap min-h-[28rem] px-5 py-6 outline-none sm:px-10 sm:py-9",
         "aria-label": "Note",
       },
     },
@@ -151,12 +152,12 @@ export function NoteEditor({
       const inserted = editor.isEmpty
         ? editor.commands.setContent(doc)
         : editor.commands.insertContentAt(editor.state.doc.content.size, blocks);
-      if (!inserted) throw new Error("Couldn?t add the file to your note.");
+      if (!inserted) throw new Error("Couldn’t add the file to your note.");
       setImportStatus({ error: false, message: `Added ${file.name}.` });
     } catch (error) {
       setImportStatus({
         error: true,
-        message: error instanceof Error ? error.message : "Couldn?t open this file.",
+        message: error instanceof Error ? error.message : "Couldn’t open this file.",
       });
     } finally {
       setImporting(false);
@@ -164,11 +165,11 @@ export function NoteEditor({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="bg-card focus-within:border-ring/60 focus-within:ring-ring/20 overflow-hidden rounded-xl border shadow-xs transition-shadow focus-within:ring-3">
-        <div className="bg-muted/45 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <Panel aria-label="Your note">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-0.5 ps-1 pe-3">
           {editor ? <Toolbar editor={editor} disabled={locked} /> : <div className="h-8" />}
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <input
               ref={fileInput}
               type="file"
@@ -183,12 +184,12 @@ export function NoteEditor({
               onClick={() => fileInput.current?.click()}
               title="Append a text or Markdown file"
             >
-              <Upload aria-hidden /> {importing ? "Importing?" : "Import file"}
+              <Upload aria-hidden /> {importing ? "Importing…" : "Import file"}
             </Button>
             <p
               aria-live="polite"
               className={cn(
-                "shrink-0 pr-2 text-xs",
+                "shrink-0 text-[0.8125rem]",
                 autosave.status === "saved" ||
                   autosave.status === "saving" ||
                   autosave.status === "unsaved"
@@ -200,58 +201,62 @@ export function NoteEditor({
             </p>
           </div>
         </div>
-        {importStatus && (
-          <p
-            role={importStatus.error ? "alert" : "status"}
-            className={cn(
-              "border-b px-5 py-2 text-sm",
-              importStatus.error ? "text-destructive" : "text-solid",
-            )}
-          >
-            {importStatus.message}
-          </p>
+        <PanelBody>
+          {importStatus && (
+            <p
+              role={importStatus.error ? "alert" : "status"}
+              className={cn(
+                "border-b px-5 py-2.5 text-sm sm:px-10",
+                importStatus.error ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {importStatus.message}
+            </p>
+          )}
+          {locked && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 text-sm sm:px-10"
+            >
+              <span>Your latest edits here were not saved. Reload to get the saved note.</span>
+              <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+                Reload
+              </Button>
+            </div>
+          )}
+          {editor ? (
+            <EditorContent editor={editor} />
+          ) : (
+            <p className="text-muted-foreground min-h-[28rem] px-5 py-6 text-sm sm:px-10 sm:py-9">
+              Loading the editor…
+            </p>
+          )}
+        </PanelBody>
+      </Panel>
+      <div className="flex min-w-0 flex-col gap-4">
+        <Panel aria-labelledby="practice">
+          <PanelHead id="practice" title="Practice questions" />
+          <PanelBody className="flex flex-col gap-3 p-3">
+            <p className="text-muted-foreground text-sm">
+              Generate questions from this note and add them to your daily review.
+            </p>
+            <GenerateQuestions
+              endpoint={`/api/documents/${documentId}/questions`}
+              sourceId={sourceId}
+              flush={flush}
+              disabled={!editor || locked}
+            />
+          </PanelBody>
+        </Panel>
+        {sourceId && initialCheck && (
+          <CheckNotes
+            sourceId={sourceId}
+            initial={initialCheck}
+            flush={flush}
+            onFix={(finding) => editor !== null && applyCorrection(editor, finding)}
+            disabled={!editor || locked}
+          />
         )}
-        {locked && (
-          <div
-            role="alert"
-            className="bg-destructive/5 flex items-center justify-between gap-4 border-b p-3 text-sm"
-          >
-            <span>Your latest edits here were not saved. Reload to get the saved note.</span>
-            <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-              Reload
-            </Button>
-          </div>
-        )}
-        {editor ? (
-          <EditorContent editor={editor} />
-        ) : (
-          <div className="text-muted-foreground min-h-96 px-5 py-4 text-sm">
-            Loading the editor…
-          </div>
-        )}
-      </div>
-      {sourceId && initialCheck && (
-        <CheckNotes
-          sourceId={sourceId}
-          initial={initialCheck}
-          flush={flush}
-          onFix={(finding) => editor !== null && applyCorrection(editor, finding)}
-          disabled={!editor || locked}
-        />
-      )}
-      <div className="study-panel relative flex flex-col gap-3 overflow-hidden border-review/25 bg-[linear-gradient(135deg,color-mix(in_oklab,var(--review)_7%,var(--card)),var(--card)_60%)]">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="font-display text-xl font-bold">Practice questions</h2>
-          <p className="text-muted-foreground text-xs">
-            Generate questions from this note and add them to your daily review.
-          </p>
-        </div>
-        <GenerateQuestions
-          endpoint={`/api/documents/${documentId}/questions`}
-          sourceId={sourceId}
-          flush={flush}
-          disabled={!editor || locked}
-        />
       </div>
     </div>
   );
@@ -310,13 +315,13 @@ function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
   ];
 
   return (
-    <div role="toolbar" aria-label="Formatting" className="flex gap-1">
+    <div role="toolbar" aria-label="Formatting" className="flex gap-0.5">
       {tools.map(({ key, label, icon: Icon, run }) => (
         <Button
           key={key}
           type="button"
           variant={active[key] ? "secondary" : "ghost"}
-          size="icon"
+          size="icon-sm"
           aria-label={label}
           aria-pressed={active[key]}
           disabled={disabled}

@@ -58,16 +58,18 @@ export function UploadPdfButton() {
         }}
       />
       <Button
-        size="lg"
         variant="outline"
         onClick={() => input.current?.click()}
         disabled={state.kind === "uploading"}
       >
-        <FileUp />
+        <FileUp aria-hidden />
         {state.kind === "uploading" ? "Reading the PDF…" : "Upload PDF"}
       </Button>
       {state.kind === "failed" && (
-        <p role="alert" className="text-destructive absolute top-full left-0 mt-2 w-72 text-sm">
+        <p
+          role="alert"
+          className="text-destructive bg-background absolute start-0 top-full z-10 mt-2 w-72 text-sm"
+        >
           {state.message}
         </p>
       )}

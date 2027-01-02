@@ -14,17 +14,17 @@ import {
   joinDuelResponseSchema,
   noContactInfo,
 } from "@repo/contracts";
-import { Link2, UserSearch } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
+import { FormRow } from "@/components/form-row";
+import { Panel, PanelBody } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input, Select } from "@/components/ui/input";
 import { call, failureText, RequestFailed } from "@/lib/duel-client";
 import type { NoteOption } from "@/lib/duel-notes";
-import { cn } from "@/lib/utils";
 import { NoteSelect } from "../note-select";
-import { DUEL_BUTTON, Problem } from "../parts";
+import { Problem } from "../parts";
 import { DIFFICULTY_LABEL } from "../text";
 import { Found, type Search } from "./found";
 
@@ -157,81 +157,77 @@ export function NewDuel({ notes }: { notes: NoteOption[] }) {
   }
 
   return (
-    <form onSubmit={submit} className="study-panel flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.topic}>Topic</Label>
-        <Input
-          id={ids.topic}
-          value={topic}
-          onChange={(event) => setTopic(event.target.value)}
-          placeholder="CPU scheduling"
-          minLength={3}
-          maxLength={DUEL_TOPIC_MAX}
-          autoComplete="off"
-          required
-        />
-      </div>
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Level</legend>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {(["easy", "medium", "hard"] as const).map((level) => (
-            <Choice
-              key={level}
-              name="difficulty"
-              checked={difficulty === level}
-              onChoose={() => setDifficulty(level)}
-              label={DIFFICULTY_LABEL[level]}
-              hint={DIFFICULTY_HINT[level]}
-            />
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">What is it for?</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Choice
-            name="purpose"
-            checked={purpose === "fun"}
-            onChoose={() => setPurpose("fun")}
-            label="For fun"
-            hint={`${DUEL_SECONDS.fun} seconds a question`}
-          />
-          <Choice
-            name="purpose"
-            checked={purpose === "exam"}
-            onChoose={() => setPurpose("exam")}
-            label="For an exam"
-            hint={`${DUEL_SECONDS.exam} seconds a question, in the exam's style`}
-          />
-        </div>
-      </fieldset>
-
-      {purpose === "exam" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={ids.exam}>Exam</Label>
-            <select
-              id={ids.exam}
-              value={examKey}
-              onChange={(event) => setExamKey(event.target.value as ExamKey | "")}
+    <form onSubmit={submit}>
+      <Panel>
+        <PanelBody className="divide-y">
+          <FormRow label="Topic" htmlFor={ids.topic}>
+            <Input
+              id={ids.topic}
+              value={topic}
+              onChange={(event) => setTopic(event.target.value)}
+              placeholder="CPU scheduling"
+              minLength={3}
+              maxLength={DUEL_TOPIC_MAX}
+              autoComplete="off"
               required
-              className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-11 w-full min-w-0 rounded-lg border px-3 text-base outline-none focus-visible:ring-3 md:text-sm"
-            >
-              <option value="" disabled>
-                Choose the exam
-              </option>
-              {EXAM_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {EXAM_LABELS[key]}
-                </option>
+            />
+          </FormRow>
+
+          <FormRow label="Level">
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(["easy", "medium", "hard"] as const).map((level) => (
+                <Choice
+                  key={level}
+                  name="difficulty"
+                  checked={difficulty === level}
+                  onChoose={() => setDifficulty(level)}
+                  label={DIFFICULTY_LABEL[level]}
+                  hint={DIFFICULTY_HINT[level]}
+                />
               ))}
-            </select>
-          </div>
-          {examKey === "other" && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={ids.name}>Name of the exam</Label>
+            </div>
+          </FormRow>
+
+          <FormRow label="What is it for?">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Choice
+                name="purpose"
+                checked={purpose === "fun"}
+                onChoose={() => setPurpose("fun")}
+                label="For fun"
+                hint={`${DUEL_SECONDS.fun} seconds a question`}
+              />
+              <Choice
+                name="purpose"
+                checked={purpose === "exam"}
+                onChoose={() => setPurpose("exam")}
+                label="For an exam"
+                hint={`${DUEL_SECONDS.exam} seconds a question, in the exam's style`}
+              />
+            </div>
+          </FormRow>
+
+          {purpose === "exam" && (
+            <FormRow label="Exam" htmlFor={ids.exam}>
+              <Select
+                id={ids.exam}
+                value={examKey}
+                onChange={(event) => setExamKey(event.target.value as ExamKey | "")}
+                required
+              >
+                <option value="" disabled>
+                  Choose the exam
+                </option>
+                {EXAM_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {EXAM_LABELS[key]}
+                  </option>
+                ))}
+              </Select>
+            </FormRow>
+          )}
+          {purpose === "exam" && examKey === "other" && (
+            <FormRow label="Name of the exam" htmlFor={ids.name}>
               <Input
                 id={ids.name}
                 value={examName}
@@ -241,44 +237,38 @@ export function NewDuel({ notes }: { notes: NoteOption[] }) {
                 autoComplete="off"
                 required
               />
+            </FormRow>
+          )}
+
+          <FormRow label="Your note (optional)" htmlFor={ids.note}>
+            <NoteSelect
+              id={ids.note}
+              notes={notes}
+              value={sourceId}
+              onChange={setSourceId}
+              describedBy={ids.noteHint}
+            />
+            <p id={ids.noteHint} className="text-muted-foreground text-sm">
+              {sourceId
+                ? "If your opponent picks a note too: 3 questions from yours, 3 from theirs, 4 general. Your opponent sees the questions, never the note."
+                : "Without a note, all ten questions are general ones on the topic."}
+            </p>
+          </FormRow>
+        </PanelBody>
+        <div className="flex flex-wrap items-center gap-2 p-2">
+          {problem && (
+            <div className="w-full px-1 pb-1">
+              <Problem>{problem}</Problem>
             </div>
           )}
+          <Button type="submit" value="friend" disabled={busy !== null}>
+            {busy === "friend" ? "Creating…" : "Invite a friend"}
+          </Button>
+          <Button type="submit" value="search" variant="outline" disabled={busy !== null}>
+            {busy === "search" ? "Looking…" : "Find someone"}
+          </Button>
         </div>
-      )}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.note}>Your note (optional)</Label>
-        <NoteSelect
-          id={ids.note}
-          notes={notes}
-          value={sourceId}
-          onChange={setSourceId}
-          describedBy={ids.noteHint}
-        />
-        <p id={ids.noteHint} className="text-muted-foreground text-sm">
-          {sourceId
-            ? "If your opponent picks a note too: 3 questions from yours, 3 from theirs, 4 general. Your opponent sees the questions, never the note."
-            : "Without a note, all ten questions are general ones on the topic."}
-        </p>
-      </div>
-
-      {problem && <Problem>{problem}</Problem>}
-      <div className="flex flex-wrap gap-2 border-t pt-5">
-        <Button
-          type="submit"
-          value="friend"
-          size="lg"
-          className={DUEL_BUTTON}
-          disabled={busy !== null}
-        >
-          <Link2 aria-hidden />
-          {busy === "friend" ? "Creating…" : "Invite a friend"}
-        </Button>
-        <Button type="submit" value="search" size="lg" variant="outline" disabled={busy !== null}>
-          <UserSearch aria-hidden />
-          {busy === "search" ? "Looking…" : "Find someone"}
-        </Button>
-      </div>
+      </Panel>
     </form>
   );
 }
@@ -297,15 +287,17 @@ function Choice({
   hint: string;
 }) {
   return (
-    <label
-      className={cn(
-        "has-focus-visible:ring-ring/50 flex cursor-pointer flex-col gap-0.5 rounded-xl border px-4 py-3 transition-colors has-focus-visible:ring-3",
-        checked ? "border-duels bg-duels/8" : "hover:border-duels/40 hover:bg-duels/5",
-      )}
-    >
-      <input type="radio" name={name} checked={checked} onChange={onChoose} className="sr-only" />
-      <span className="text-sm font-semibold">{label}</span>
-      <span className="text-muted-foreground text-xs">{hint}</span>
+    <label className="border-input bg-card not-has-checked:hover:border-foreground/40 not-has-checked:hover:bg-accent has-checked:border-foreground has-checked:bg-accent has-focus-visible:outline-ring relative flex cursor-pointer flex-col gap-0.5 rounded-lg border px-3 py-2.5 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        onChange={onChoose}
+        className="peer sr-only"
+      />
+      <span className="pe-6 font-medium">{label}</span>
+      <span className="text-muted-foreground text-[0.8125rem]">{hint}</span>
+      <Check aria-hidden className="absolute end-3 top-3 hidden size-4 peer-checked:block" />
     </label>
   );
 }

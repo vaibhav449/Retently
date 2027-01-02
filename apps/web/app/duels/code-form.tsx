@@ -23,9 +23,9 @@ export function CodeForm() {
   }
 
   return (
-    <form onSubmit={open} className="flex flex-wrap items-end gap-2">
-      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:max-w-xs">
-        <Label htmlFor={id}>Got a code from a friend?</Label>
+    <form onSubmit={open} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Label htmlFor={id}>Got a code from a friend?</Label>
+      <div className="flex w-full gap-2 sm:w-72">
         <Input
           id={id}
           value={text}
@@ -37,10 +37,10 @@ export function CodeForm() {
           maxLength={200}
           required
         />
+        <Button type="submit" variant="outline" size="lg">
+          Open
+        </Button>
       </div>
-      <Button type="submit" variant="outline" size="lg" className="h-11">
-        Open
-      </Button>
     </form>
   );
 }

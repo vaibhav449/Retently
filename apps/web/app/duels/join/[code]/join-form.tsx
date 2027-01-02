@@ -1,7 +1,6 @@
 "use client";
 
 import { joinDuelResponseSchema } from "@repo/contracts";
-import { Swords } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { call, failureText } from "@/lib/duel-client";
 import type { NoteOption } from "@/lib/duel-notes";
 import { NoteSelect } from "../../note-select";
-import { DUEL_BUTTON, Problem } from "../../parts";
+import { Problem } from "../../parts";
 
 /** Takes the second place. `notes` is null when the questions don't depend on a note. */
 export function JoinForm({
@@ -65,8 +64,7 @@ export function JoinForm({
         </div>
       )}
       {problem && <Problem>{problem}</Problem>}
-      <Button type="submit" size="lg" className={`${DUEL_BUTTON} self-start`} disabled={joining}>
-        <Swords aria-hidden />
+      <Button type="submit" className="self-start" disabled={joining}>
         {joining ? "Joining…" : "Join the duel"}
       </Button>
     </form>

@@ -32,8 +32,10 @@ export async function loadActivity(
   const first = addLocalDays(today, -(days - 1));
   const since = startOfLocalDate(first, timeZone);
   const [rows, session] = await Promise.all([
+    // reviewed_at is UTC in a column without a zone, so UTC has to be named before converting.
+    // Otherwise Postgres reads it as the student's local time and the answer lands on a wrong day.
     db.$queryRaw<{ day: string; n: number }[]>`
-      SELECT to_char((reviewed_at AT TIME ZONE ${timeZone})::date, 'YYYY-MM-DD') AS day,
+      SELECT to_char(reviewed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
              count(*)::int AS n
       FROM review_log
       WHERE user_id = ${userId} AND context = 'solo' AND reviewed_at >= ${since}

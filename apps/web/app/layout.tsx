@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Bricolage_Grotesque, Geist } from "next/font/google";
+import { IBM_Plex_Sans } from "next/font/google";
 import { themeBootstrap } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
-const brand = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-brand" });
+// The one typeface. I, l and 1 differ in it, which matters in questions about code and formulas.
+const plex = IBM_Plex_Sans({ subsets: ["latin"], variable: "--font-plex" });
 
 export const metadata: Metadata = {
   title: "Retently",
@@ -18,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("h-full font-sans antialiased", geist.variable, brand.variable)}
+      className={cn("h-full font-sans antialiased", plex.variable)}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />

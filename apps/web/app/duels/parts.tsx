@@ -1,15 +1,8 @@
 import type { DuelDifficulty, DuelPurpose } from "@repo/contracts";
-import { BookOpen, Clock3, Gauge, GraduationCap, PartyPopper, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
-import { hue } from "@/lib/sections";
 import { DIFFICULTY_LABEL } from "./text";
 
 // Small pieces the duel screens share. Usable from server and client components.
-
-export const DUEL_HUE = "var(--duels)";
-
-/** The main button's colours in this section. */
-export const DUEL_BUTTON = "bg-duels hover:bg-duels/90 text-white dark:text-[#0b0d17]";
 
 interface Setup {
   difficulty: DuelDifficulty;
@@ -18,8 +11,8 @@ interface Setup {
   seconds_per_question: number;
 }
 
-/** "Medium · GATE Computer Science · 60 s a question", as chips. */
-export function SetupChips({
+/** "Medium · GATE Computer Science · 60 s a question". */
+export function SetupLine({
   duel,
   withNotes = false,
   similarNotes = false,
@@ -29,40 +22,17 @@ export function SetupChips({
   similarNotes?: boolean;
 }) {
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="How this duel is played">
-      <Chip icon={<Gauge aria-hidden className="size-3.5" />}>
-        {DIFFICULTY_LABEL[duel.difficulty]}
-      </Chip>
-      <Chip
-        icon={
-          duel.purpose === "exam" ? (
-            <GraduationCap aria-hidden className="size-3.5" />
-          ) : (
-            <PartyPopper aria-hidden className="size-3.5" />
-          )
-        }
-      >
-        {duel.exam ?? "For fun"}
-      </Chip>
-      <Chip icon={<Clock3 aria-hidden className="size-3.5" />}>
-        {duel.seconds_per_question} s a question
-      </Chip>
-      {withNotes && (
-        <Chip icon={<BookOpen aria-hidden className="size-3.5" />}>Uses both your notes</Chip>
-      )}
-      {similarNotes && (
-        <Chip icon={<Sparkles aria-hidden className="size-3.5" />}>Similar notes</Chip>
-      )}
+    <ul
+      aria-label="How this duel is played"
+      // The dot belongs to the item before it, so that no line starts with one.
+      className="text-muted-foreground flex flex-wrap text-sm [&>li:not(:last-child)]:after:mx-1.5 [&>li:not(:last-child)]:after:content-['·']"
+    >
+      <li>{DIFFICULTY_LABEL[duel.difficulty]}</li>
+      <li>{duel.exam ?? "For fun"}</li>
+      <li>{duel.seconds_per_question} s a question</li>
+      {withNotes && <li>Uses both your notes</li>}
+      {similarNotes && <li>Similar notes</li>}
     </ul>
-  );
-}
-
-function Chip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <li className="hue-chip" style={hue(DUEL_HUE)}>
-      {icon}
-      {children}
-    </li>
   );
 }
 

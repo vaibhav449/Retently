@@ -1,14 +1,13 @@
-﻿import { ArrowUpRight, FileText, Layers3, NotebookPen, Search, Sparkles } from "lucide-react";
+import { FileText, NotebookText, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading, PageHeader, PageShell } from "@/components/page";
+import { Empty, Panel, PanelBody, PanelHead, RowLink } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
-import { coverHue } from "@/lib/cover";
 import { getDb } from "@/lib/db";
 import { listDocuments } from "@/lib/documents";
 import { listPdfSources } from "@/lib/pdf-sources";
-import { hue } from "@/lib/sections";
 import { requireUser } from "@/lib/session";
 import { NewNoteButton } from "./new-note-button";
 import { UploadPdfButton } from "./upload-pdf-button";
@@ -21,12 +20,11 @@ export default function NotesPage() {
   return (
     <PageShell width="wide">
       <PageHeader
-        section="notes"
         title="Your notes"
         description="Write or paste what you're studying, or upload a lecture PDF, then turn it into practice questions."
         action={
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/notes/ask" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/notes/ask" className={buttonVariants({ variant: "outline" })}>
               <Search aria-hidden /> Ask my notes
             </Link>
             <UploadPdfButton />
@@ -57,7 +55,7 @@ async function NoteList() {
       GROUP BY 1`,
   ]);
   const questions = new Map(counts.map((row) => [row.id, row.n]));
-  const tiles: Tile[] = [
+  const rows: Row[] = [
     ...notes.map((note) => ({
       kind: "note" as const,
       id: note.id,
@@ -76,87 +74,56 @@ async function NoteList() {
     })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime() || a.id.localeCompare(b.id));
 
-  if (!tiles.length) {
-    // Adapted from React Bits Pro `empty-state-5` (empty folder dropzone).
+  if (!rows.length) {
     return (
-      <section
-        className="flex min-h-72 flex-col items-center justify-center gap-4 rounded-[1.5rem] border-2 border-dashed border-(--hue)/35 bg-(--hue)/5 p-8 text-center"
-        style={hue("var(--notes)")}
+      <Empty
+        icon={<NotebookText aria-hidden />}
+        title="Start with a note"
+        action={<NewNoteButton />}
       >
-        <span className="study-icon size-14 rounded-2xl" style={hue("var(--notes)")}>
-          <NotebookPen aria-hidden className="size-6" />
-        </span>
-        <h2 className="font-display text-3xl font-bold">Start with a note</h2>
-        <p className="text-muted-foreground max-w-sm text-sm">
-          Add a few paragraphs from something you&apos;re studying. One tap turns it into practice
-          questions.
-        </p>
-        <NewNoteButton />
-      </section>
+        Add a few paragraphs from something you&apos;re studying. One tap turns it into practice
+        questions.
+      </Empty>
     );
   }
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {tiles.map((note) => {
-        const color = coverHue(note.id);
-        const count = questions.get(note.id) ?? 0;
-        return (
-          <li key={note.id} className="min-w-0">
-            {/* A notebook tile (adapted from React Bits Pro `card-8`, selectable file tiles). */}
-            <Link
-              href={note.href}
-              className="group bg-card flex h-full flex-col overflow-hidden rounded-[1.25rem] border shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_var(--hue)]"
-              style={hue(color)}
-            >
-              <div
-                className="note-cover flex h-28 items-end justify-between px-5 pb-3"
-                style={hue(color)}
-              >
-                {note.kind === "pdf" ? (
-                  <span className="flex items-center gap-2 text-(--hue) opacity-90">
-                    <FileText aria-hidden className="size-10" />
-                    <span className="font-display text-2xl font-bold">PDF</span>
-                  </span>
-                ) : (
-                  <span className="font-display text-5xl leading-none font-bold text-(--hue) opacity-90">
-                    {note.title.trim().charAt(0).toUpperCase() || "N"}
-                  </span>
-                )}
-                <ArrowUpRight
-                  aria-hidden
-                  className="mb-1 size-5 text-(--hue) transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                />
-              </div>
-              <div className="flex flex-1 flex-col gap-3 p-5">
-                <h2 className="font-display line-clamp-2 text-xl leading-tight font-bold wrap-break-word">
-                  {note.title}
-                </h2>
-                <div className="mt-auto flex items-center justify-between gap-2 text-xs">
-                  <span className="text-muted-foreground">{note.meta}</span>
-                  {count > 0 ? (
-                    <span className="hue-chip" style={hue(color)}>
-                      <Layers3 aria-hidden className="size-3" />
-                      {count} {count === 1 ? "question" : "questions"}
+    <Panel aria-labelledby="all-notes">
+      <PanelHead id="all-notes" title="Notes and PDFs">
+        <span className="text-muted-foreground text-[0.8125rem]">{rows.length}</span>
+      </PanelHead>
+      <PanelBody>
+        <ul className="divide-y">
+          {rows.map((row) => {
+            const Icon = row.kind === "pdf" ? FileText : NotebookText;
+            const count = questions.get(row.id) ?? 0;
+            return (
+              <li key={row.id}>
+                <RowLink href={row.href}>
+                  <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                  <span className="grid min-w-0 flex-1 gap-x-6 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_8.5rem_9.5rem]">
+                    <span className="line-clamp-2 font-medium wrap-break-word">{row.title}</span>
+                    <span className="text-muted-foreground flex flex-wrap gap-x-3 sm:contents">
+                      <span>
+                        {count === 0
+                          ? "No questions yet"
+                          : `${count} ${count === 1 ? "question" : "questions"}`}
+                      </span>
+                      <span>{row.meta}</span>
                     </span>
-                  ) : (
-                    <span className="hue-chip" style={hue("var(--muted-foreground)")}>
-                      <Sparkles aria-hidden className="size-3" />
-                      No questions yet
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+                  </span>
+                </RowLink>
+              </li>
+            );
+          })}
+        </ul>
+      </PanelBody>
+    </Panel>
   );
 }
 
 /** A note or a PDF in the list. */
-interface Tile {
+interface Row {
   kind: "note" | "pdf";
   id: string;
   title: string;

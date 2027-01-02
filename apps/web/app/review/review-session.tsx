@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type Citation,
   type Confidence,
   type McqOption,
   type ReviewCategory,
@@ -14,56 +13,22 @@ import {
   reviewSessionViewSchema,
   type SessionProgress,
 } from "@repo/contracts";
-import {
-  CircleCheck,
-  CircleX,
-  Inbox,
-  Lightbulb,
-  PartyPopper,
-  ShieldQuestion,
-  ThumbsUp,
-} from "lucide-react";
+import { CircleCheck, CircleX, Inbox } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Loading } from "@/components/page";
-import { type Mark, Notice, OptionButton, SegmentedProgress } from "@/components/question";
-import { CelebrationCursor } from "@/components/react-bits/celebration-cursor";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { type ComponentProps, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ExplainFromNotes } from "@/components/explain-from-notes";
+import { Loading } from "@/components/page";
+import { Empty, Panel, PanelBody } from "@/components/panel";
+import { ConfidenceMark, type Mark, OptionButton, SegmentedProgress } from "@/components/question";
+import { Quote } from "@/components/quote";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-/** Confidence levels, each in its own colour (packages/docs/ui-design.md §2). */
-const CONFIDENCES: {
-  value: Confidence;
-  label: string;
-  hint: string;
-  hue: string;
-  icon: typeof ThumbsUp;
-}[] = [
-  { value: "sure", label: "Sure", hint: "I know this", hue: "var(--sure)", icon: ThumbsUp },
-  {
-    value: "think_so",
-    label: "Think so",
-    hint: "Fairly confident",
-    hue: "var(--think)",
-    icon: Lightbulb,
-  },
-  {
-    value: "no_idea",
-    label: "No idea",
-    hint: "A guess",
-    hue: "var(--unsure)",
-    icon: ShieldQuestion,
-  },
+const CONFIDENCES: { value: Confidence; label: string; hint: string }[] = [
+  { value: "sure", label: "Sure", hint: "I know this" },
+  { value: "think_so", label: "Think so", hint: "Fairly confident" },
+  { value: "no_idea", label: "No idea", hint: "A guess" },
 ];
 
 const CATEGORY_LABELS: Record<ReviewCategory, string> = {
@@ -72,10 +37,11 @@ const CATEGORY_LABELS: Record<ReviewCategory, string> = {
   misconception: "Retest",
 };
 
-const CATEGORY_HUE: Record<ReviewCategory, string> = {
-  new: "var(--fresh)",
-  review: "var(--fading)",
-  misconception: "var(--misconception)",
+/** The memory state behind each category (packages/docs/ui-design.md). */
+const CATEGORY_DOT: Record<ReviewCategory, string> = {
+  new: "bg-fresh",
+  review: "bg-fading",
+  misconception: "bg-misconception",
 };
 
 /**
@@ -228,9 +194,8 @@ export function ReviewSession() {
       );
     case "nothing_due":
       return (
-        <Notice
-          hue="var(--notes)"
-          icon={<Inbox aria-hidden className="size-6" />}
+        <Resting
+          icon={<Inbox aria-hidden />}
           title="Nothing to review right now"
           action={
             <Link href="/notes" className={buttonVariants({ variant: "outline" })}>
@@ -239,50 +204,27 @@ export function ReviewSession() {
           }
         >
           New questions show up here once they are generated from your notes.
-        </Notice>
+        </Resting>
       );
-    case "done_for_today": {
-      const planExam = (
-        <Link href="/exams" className={buttonVariants({ variant: "outline" })}>
-          Plan for an exam
-        </Link>
-      );
-      // "All caught up" (adapted from React Bits Pro `empty-state-3`), with a confetti burst
-      // (React Bits Starter `celebration-cursor`) for finishing the plan.
+    case "done_for_today":
       return (
-        <CelebrationCursor
-          interactive={false}
-          colors={["#4f46e5", "#7c3aed", "#0d9488", "#f59e0b", "#ec4899"]}
-          className="min-h-0 rounded-[1.5rem]"
+        <Resting
+          icon={<CircleCheck aria-hidden className="text-solid" />}
+          title="Done for today"
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {session.canExtend && <Button onClick={() => void studyMore()}>Study more</Button>}
+              <Link href="/exams" className={buttonVariants({ variant: "outline" })}>
+                Plan for an exam
+              </Link>
+            </div>
+          }
         >
-          <Notice
-            hue="var(--solid)"
-            icon={<PartyPopper aria-hidden className="size-6" />}
-            title="Done for today"
-            action={
-              session.canExtend ? (
-                <>
-                  <Button
-                    size="lg"
-                    className="bg-review hover:bg-review/90 text-white dark:text-[#0b0d17]"
-                    onClick={() => void studyMore()}
-                  >
-                    Study more
-                  </Button>
-                  {planExam}
-                </>
-              ) : (
-                planExam
-              )
-            }
-          >
-            {session.canExtend
-              ? "You finished today’s plan. There is more you could review."
-              : "Come back tomorrow for your next reviews."}
-          </Notice>
-        </CelebrationCursor>
+          {session.canExtend
+            ? "You finished today’s plan. There is more you could review."
+            : "Come back tomorrow for your next reviews."}
+        </Resting>
       );
-    }
     case "failed":
       return (
         <div className="flex flex-col items-start gap-3">
@@ -296,6 +238,13 @@ export function ReviewSession() {
       );
   }
 }
+
+/** No question to show: why, and what to do instead. */
+const Resting = (props: ComponentProps<typeof Empty>) => (
+  <div className="mt-4">
+    <Empty {...props} />
+  </div>
+);
 
 /** What the student did, kept so that a failed save is retried with exactly the same answer. */
 interface Submission {
@@ -407,144 +356,125 @@ function QuestionCard({
   const result = answer.name === "graded" ? answer.result : null;
 
   return (
-    <Card className="ring-review/15 rounded-[1.5rem] shadow-[0_24px_60px_-34px_var(--review)] [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]">
-      <CardHeader className="gap-3">
-        <SegmentedProgress
-          done={progress.done}
-          planned={progress.planned}
-          label="Questions done today"
-          hue="var(--review)"
-        />
-        <CardDescription className="flex flex-wrap items-center gap-2 font-medium">
-          <span
-            className="hue-chip"
-            style={{ "--hue": CATEGORY_HUE[view.category] } as React.CSSProperties}
-          >
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
-            {CATEGORY_LABELS[view.category]}
-          </span>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2.5">
+        <p className="text-muted-foreground text-sm">
           {progress.done} of {progress.planned} done today
           {remainingSec !== null && remainingSec > 0 && (
             <> · about {Math.max(1, Math.round(remainingSec / 60))} min left</>
           )}
-        </CardDescription>
-        <p className="bg-review/8 text-review flex items-start gap-2 justify-self-start rounded-lg px-2.5 py-1.5 text-xs font-medium">
-          <Lightbulb aria-hidden className="mt-px size-3.5 shrink-0" />
-          {reason?.kind === "exam" ? reason.message : WHY[view.category]}
         </p>
-        <CardTitle className="pt-2">
+        <SegmentedProgress
+          done={progress.done}
+          planned={progress.planned}
+          label="Questions done today"
+        />
+      </div>
+      <Panel>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 text-sm">
+          <span aria-hidden className={cn("size-2 rounded-full", CATEGORY_DOT[view.category])} />
+          <span className="font-medium">{CATEGORY_LABELS[view.category]}</span>
+          <span className="text-muted-foreground">
+            {reason?.kind === "exam" ? reason.message : WHY[view.category]}
+          </span>
+        </p>
+        <PanelBody className="flex flex-col gap-6 p-4 sm:p-6">
           <h2
             ref={question}
             tabIndex={-1}
-            className="font-display text-2xl leading-[1.15] font-bold tracking-tight sm:text-3xl"
+            className="text-xl font-semibold text-pretty break-words outline-none sm:text-2xl"
           >
             {view.item.prompt}
           </h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <p id={confidenceLabel} className="text-sm font-medium">
-            How sure are you?
-          </p>
-          <div
-            role="group"
-            aria-labelledby={confidenceLabel}
-            className="grid grid-cols-3 gap-2 sm:gap-3"
-          >
-            {CONFIDENCES.map(({ value, label, hint, hue, icon: Icon }) => {
-              const picked = confidence === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={picked}
-                  disabled={confidence !== null}
-                  onClick={() => setConfidence(value)}
-                  style={{ "--hue": hue } as React.CSSProperties}
-                  className={cn(
-                    "flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition-all outline-none focus-visible:ring-3 focus-visible:ring-(--hue)/40 sm:py-4",
-                    picked
-                      ? "border-(--hue) bg-(--hue) text-white shadow-[0_12px_28px_-14px_var(--hue)] dark:text-[#0b0d17]"
-                      : "border-(--hue)/30 bg-(--hue)/6 text-(--hue) hover:-translate-y-0.5 hover:border-(--hue)/60 hover:bg-(--hue)/12",
-                    confidence !== null && !picked && "opacity-40",
-                  )}
-                >
-                  <Icon aria-hidden className="size-5" />
-                  <span className="text-sm font-bold sm:text-base">{label}</span>
-                  <span
+          <div className="flex flex-col gap-2.5">
+            <p id={confidenceLabel} className="text-sm font-medium">
+              How sure are you?
+            </p>
+            <div role="group" aria-labelledby={confidenceLabel} className="grid grid-cols-3 gap-2">
+              {CONFIDENCES.map(({ value, label, hint }) => {
+                const picked = confidence === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={picked}
+                    disabled={confidence !== null}
+                    onClick={() => setConfidence(value)}
                     className={cn(
-                      "hidden text-xs sm:block",
-                      picked ? "opacity-85" : "text-muted-foreground",
+                      "flex flex-col gap-0.5 rounded-lg border px-2 py-2.5 transition-colors sm:px-3 sm:text-start",
+                      picked
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-input bg-card not-disabled:hover:border-foreground/40 not-disabled:hover:bg-accent disabled:opacity-50",
                     )}
                   >
-                    {hint}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="flex flex-col items-center gap-1.5 text-sm font-medium whitespace-nowrap sm:flex-row sm:gap-2">
+                      <ConfidenceMark confidence={value} />
+                      {label}
+                    </span>
+                    <span
+                      className={cn(
+                        "hidden text-[0.8125rem] sm:block",
+                        picked ? "opacity-75" : "text-muted-foreground",
+                      )}
+                    >
+                      {hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-        {confidence === null ? (
-          <p className="text-muted-foreground border-t pt-4 text-sm">
-            Recall the answer first. Your options appear after you choose.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3 border-t pt-4">
-            <h3 ref={optionsHeading} tabIndex={-1} className="text-sm font-medium">
-              Choose your answer
-            </h3>
-            <ul aria-label="Options" className="flex flex-col gap-2">
-              {view.item.options.map((option, index) => (
-                <li key={option.id}>
-                  <OptionButton
-                    hue="var(--review)"
-                    letter={String.fromCharCode(65 + index)}
-                    option={option}
-                    misconception={result?.misconception != null}
-                    mark={markOf(option, chosen, result)}
-                    disabled={answered}
-                    onChoose={() => choose(option.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {answer.name === "sending" && <Loading>Checking…</Loading>}
-        {answer.name === "failed" && (
-          <p role="alert" className="text-destructive text-sm">
-            {answer.message}
-          </p>
-        )}
-        {result && <Reveal result={result} />}
-      </CardContent>
-      {answer.name === "graded" && (
-        <CardFooter className="justify-end">
-          <Button
-            size="lg"
-            className="bg-review hover:bg-review/90 text-white dark:text-[#0b0d17]"
-            onClick={onNext}
-          >
-            Next question
-          </Button>
-        </CardFooter>
-      )}
-      {answer.name === "failed" && (
-        <CardFooter className="gap-2">
-          {answer.canRetry ? (
-            <>
-              <Button onClick={() => void send(answer.submission)}>Try again</Button>
-              <Button variant="outline" onClick={onNext}>
-                Skip
-              </Button>
-            </>
+          {confidence === null ? (
+            <p className="text-muted-foreground text-sm">
+              Recall the answer first. Your options appear after you choose.
+            </p>
           ) : (
-            <Button onClick={onNext}>Next question</Button>
+            <div className="flex flex-col gap-2.5">
+              <h3 ref={optionsHeading} tabIndex={-1} className="text-sm font-medium outline-none">
+                Choose your answer
+              </h3>
+              <ul aria-label="Options" className="flex flex-col gap-2">
+                {view.item.options.map((option, index) => (
+                  <li key={option.id}>
+                    <OptionButton
+                      letter={String.fromCharCode(65 + index)}
+                      option={option}
+                      misconception={result?.misconception != null}
+                      mark={markOf(option, chosen, result)}
+                      disabled={answered}
+                      onChoose={() => choose(option.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-        </CardFooter>
-      )}
-    </Card>
+          {answer.name === "sending" && <Loading>Checking…</Loading>}
+          {answer.name === "failed" && (
+            <p role="alert" className="text-destructive text-sm">
+              {answer.message}
+            </p>
+          )}
+          {result && <Reveal result={result} />}
+        </PanelBody>
+        {(answer.name === "graded" || answer.name === "failed") && (
+          <div className="flex justify-end gap-2 p-2">
+            {answer.name === "failed" && answer.canRetry ? (
+              <>
+                <Button variant="outline" onClick={onNext}>
+                  Skip
+                </Button>
+                <Button onClick={() => void send(answer.submission)}>Try again</Button>
+              </>
+            ) : (
+              <Button size="lg" onClick={onNext}>
+                Next question
+              </Button>
+            )}
+          </div>
+        )}
+      </Panel>
+    </div>
   );
 }
 
@@ -557,7 +487,6 @@ function markOf(option: McqOption, chosen: string | null, result: ReviewResult |
 
 function Reveal({ result }: { result: ReviewResult }) {
   const { misconception } = result;
-  const tone = misconception ? "text-misconception" : result.correct ? "text-solid" : "text-fading";
   const ResultIcon = result.correct ? CircleCheck : CircleX;
   const container = useRef<HTMLDivElement>(null);
 
@@ -571,17 +500,23 @@ function Reveal({ result }: { result: ReviewResult }) {
       ref={container}
       tabIndex={-1}
       className={cn(
-        "focus-visible:ring-ring/50 flex flex-col gap-3 rounded-xl border p-4 outline-none focus-visible:ring-3",
+        "flex flex-col gap-3 rounded-lg border p-4 text-[0.9375rem] leading-relaxed outline-none",
         misconception
-          ? "border-misconception/30 bg-misconception/5"
+          ? "border-misconception/35 bg-misconception/5"
           : result.correct
-            ? "border-solid/30 bg-solid/5"
-            : "border-fading/30 bg-fading/5",
+            ? "border-solid/35 bg-solid/5"
+            : "border-fading/45 bg-fading/6",
       )}
     >
       <div className="flex items-center gap-2">
-        <ResultIcon aria-hidden className={cn("size-5 shrink-0", tone)} />
-        <p className={cn("text-base font-semibold", tone)}>
+        <ResultIcon
+          aria-hidden
+          className={cn(
+            "size-5 shrink-0",
+            misconception ? "text-misconception" : result.correct ? "text-solid" : "text-fading",
+          )}
+        />
+        <p className="font-semibold">
           {misconception ? "Misconception" : result.correct ? "Correct" : "Not quite"}
         </p>
       </div>
@@ -594,27 +529,16 @@ function Reveal({ result }: { result: ReviewResult }) {
       ) : (
         !result.correct && <p>The answer is “{result.correct_answer}”.</p>
       )}
-      <CitationQuote citation={result.citation} />
+      <Quote title={result.citation.title} page={result.citation.page}>
+        {result.citation.snippet}
+      </Quote>
       {!result.correct && result.feedback === undefined && (
         <ExplainFromNotes itemId={result.item_id} />
       )}
-      <p className="text-muted-foreground border-t pt-3 text-sm">
+      <p className="text-muted-foreground text-sm">
         Next review {relativeDays.format(result.scheduled_days, "day")} (
         {shortDate.format(new Date(result.next_due_at))}).
       </p>
     </div>
-  );
-}
-
-/** Plain text until the Citation component (Phase 2) links to the note block or the PDF page. */
-function CitationQuote({ citation }: { citation: Citation }) {
-  return (
-    <figure className="bg-card border-notes rounded-r-lg border-l-4 py-2 pr-3 pl-3">
-      <blockquote className="text-sm">{citation.snippet}</blockquote>
-      <figcaption className="text-muted-foreground mt-1 text-xs">
-        {citation.title}
-        {citation.page !== undefined && `, page ${citation.page}`}
-      </figcaption>
-    </figure>
   );
 }

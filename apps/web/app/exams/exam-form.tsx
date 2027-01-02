@@ -3,9 +3,10 @@
 import { examSchema } from "@repo/contracts";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
+import { FormRow } from "@/components/form-row";
+import { Panel, PanelBody } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { addDays } from "./format";
 
 export interface ScopeOption {
@@ -155,123 +156,119 @@ export function ExamForm(props: ExamFormProps) {
 
   const pct = Math.round(100 * target);
   return (
-    <form onSubmit={(event) => void submit(event)} className="study-panel flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={dateId}>Exam date</Label>
-        <Input
-          id={dateId}
-          type="date"
-          required
-          min={pastExam ? undefined : today}
-          max={maxDate}
-          value={examDate}
-          onChange={(event) => setExamDate(event.target.value)}
-          className="w-auto self-start"
-        />
-        {/* Quick presets (adapted from React Bits Pro `scheduling-4`, deadline picker). */}
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Quick dates">
-          {DATE_PRESETS.map(({ label, days }) => {
-            const date = addDays(today, days);
-            if (date > maxDate) return null;
-            const active = examDate === date;
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setExamDate(date)}
-                className={
-                  active
-                    ? "bg-exams rounded-full px-3 py-1 text-xs font-semibold text-white dark:text-[#0b0d17]"
-                    : "border-exams/30 text-exams hover:bg-exams/10 rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
-                }
+    <form onSubmit={(event) => void submit(event)}>
+      <Panel>
+        <PanelBody className="divide-y">
+          <FormRow label="Exam date" htmlFor={dateId}>
+            <Input
+              id={dateId}
+              type="date"
+              required
+              min={pastExam ? undefined : today}
+              max={maxDate}
+              value={examDate}
+              onChange={(event) => setExamDate(event.target.value)}
+              className="w-44"
+            />
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick dates">
+              {DATE_PRESETS.map(({ label, days }) => {
+                const date = addDays(today, days);
+                if (date > maxDate) return null;
+                return (
+                  <Button
+                    key={label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={examDate === date}
+                    onClick={() => setExamDate(date)}
+                    className="aria-pressed:border-foreground aria-pressed:bg-accent"
+                  >
+                    {label}
+                  </Button>
+                );
+              })}
+            </div>
+          </FormRow>
+
+          <FormRow label="Notes this exam covers">
+            {options.length === 0 ? (
+              <p className="text-muted-foreground text-sm sm:pt-2">
+                You have no notes yet. Write one and generate questions from it first.
+              </p>
+            ) : (
+              <ul className="divide-y rounded-lg border">
+                {options.map((option) => (
+                  <li key={option.key}>
+                    <label className="hover:bg-accent flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm transition-colors">
+                      <input
+                        type="checkbox"
+                        className="accent-foreground size-4 shrink-0"
+                        checked={keys.has(option.key)}
+                        onChange={(event) => toggle(option.key, event.target.checked)}
+                      />
+                      <span className="min-w-0 flex-1 break-words">{option.title}</span>
+                      <span className="text-muted-foreground shrink-0 text-[0.8125rem]">
+                        {option.items} {option.items === 1 ? "question" : "questions"}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {exam !== undefined && exam.deletedNotes > 0 && (
+              <p className="text-muted-foreground text-[0.8125rem]">
+                {exam.deletedNotes === 1 ? "One note" : `${exam.deletedNotes} notes`} in this exam
+                {exam.deletedNotes === 1 ? " was" : " were"} deleted and no longer count.
+              </p>
+            )}
+          </FormRow>
+
+          <FormRow label={`Target recall on exam day: ${pct}%`} htmlFor={targetId}>
+            <div className="flex max-w-md flex-col gap-1 sm:pt-2">
+              <input
+                id={targetId}
+                type="range"
+                min={bounds[0]}
+                max={bounds[1]}
+                step={0.01}
+                value={target}
+                aria-valuetext={`${pct}%`}
+                aria-describedby={tradeOffId}
+                onChange={(event) => setTarget(Number(event.target.value))}
+                className="accent-foreground w-full"
+              />
+              <span
+                aria-hidden
+                className="text-muted-foreground flex justify-between text-[0.8125rem]"
               >
-                {label}
-              </button>
-            );
-          })}
+                <span>{Math.round(100 * bounds[0])}%</span>
+                <span>{Math.round(100 * bounds[1])}%</span>
+              </span>
+            </div>
+            <p id={tradeOffId} className="text-muted-foreground text-sm" aria-live="polite">
+              {tradeOff(target, multipliers, defaultTarget)}
+            </p>
+          </FormRow>
+        </PanelBody>
+        <div className="flex flex-wrap items-center justify-end gap-2 p-2">
+          {state.name === "error" && (
+            <p role="alert" className="text-destructive me-auto px-2 text-sm">
+              {state.message}
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(exam === undefined ? "/exams" : `/exams/${exam.id}`)}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={state.name === "saving" || options.length === 0}>
+            {exam === undefined ? "Save and see the forecast" : "Save changes"}
+          </Button>
         </div>
-      </div>
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Notes this exam covers</legend>
-        {options.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            You have no notes yet. Write one and generate questions from it first.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {options.map((option) => (
-              <li key={option.key}>
-                <label className="hover:bg-muted/60 has-checked:border-exams/50 has-checked:bg-exams/8 flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors">
-                  <input
-                    type="checkbox"
-                    className="accent-primary size-4"
-                    checked={keys.has(option.key)}
-                    onChange={(event) => toggle(option.key, event.target.checked)}
-                  />
-                  <span className="min-w-0 flex-1 break-words font-medium">{option.title}</span>
-                  <span className="text-muted-foreground shrink-0 text-xs">
-                    {option.items} {option.items === 1 ? "question" : "questions"}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-        {exam !== undefined && exam.deletedNotes > 0 && (
-          <p className="text-muted-foreground shrink-0 text-xs">
-            {exam.deletedNotes === 1 ? "One note" : `${exam.deletedNotes} notes`} in this exam
-            {exam.deletedNotes === 1 ? " was" : " were"} deleted and no longer count.
-          </p>
-        )}
-      </fieldset>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={targetId}>Target recall on exam day: {pct}%</Label>
-        <input
-          id={targetId}
-          type="range"
-          min={bounds[0]}
-          max={bounds[1]}
-          step={0.01}
-          value={target}
-          aria-valuetext={`${pct}%`}
-          aria-describedby={tradeOffId}
-          onChange={(event) => setTarget(Number(event.target.value))}
-          className="accent-primary w-full max-w-md"
-        />
-        <p
-          id={tradeOffId}
-          className="bg-muted/60 text-muted-foreground rounded-lg px-3 py-2 text-sm"
-          aria-live="polite"
-        >
-          {tradeOff(target, multipliers, defaultTarget)}
-        </p>
-      </div>
-
-      {state.name === "error" && (
-        <p role="alert" className="text-destructive text-sm">
-          {state.message}
-        </p>
-      )}
-      <div className="flex gap-2 border-t pt-5">
-        <Button
-          type="submit"
-          size="lg"
-          className="bg-exams hover:bg-exams/90 text-white dark:text-[#0b0d17]"
-          disabled={state.name === "saving" || options.length === 0}
-        >
-          {exam === undefined ? "Save and see the forecast" : "Save changes"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push(exam === undefined ? "/exams" : `/exams/${exam.id}`)}
-        >
-          Cancel
-        </Button>
-      </div>
+      </Panel>
     </form>
   );
 }

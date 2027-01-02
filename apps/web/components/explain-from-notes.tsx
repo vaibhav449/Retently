@@ -1,8 +1,9 @@
 "use client";
 
 import type { ExplanationReply } from "@repo/contracts";
-import { BookOpen, LoaderCircle, Sparkles } from "lucide-react";
+import { BookOpen, LoaderCircle } from "lucide-react";
 import { useState, useTransition } from "react";
+import { Quote } from "@/components/quote";
 import { Button } from "@/components/ui/button";
 import { explainFromNotes } from "@/lib/explain-action";
 
@@ -41,11 +42,7 @@ export function ExplainFromNotes({ itemId }: { itemId: string }) {
         onClick={ask}
         disabled={pending}
       >
-        {pending ? (
-          <LoaderCircle aria-hidden className="animate-spin" data-icon="inline-start" />
-        ) : (
-          <Sparkles aria-hidden data-icon="inline-start" />
-        )}
+        {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : <BookOpen aria-hidden />}
         {pending ? "Reading your notes…" : "Explain from my notes"}
       </Button>
       {state.name === "error" && (
@@ -62,31 +59,24 @@ function ExplanationPanel({ explanation }: { explanation: ExplanationReply }) {
   return (
     <section
       aria-label="Explanation from your notes"
-      className="bg-card flex flex-col gap-3 rounded-xl border p-4 text-sm"
+      className="bg-background flex flex-col gap-3 rounded-lg border p-4 text-sm leading-relaxed"
     >
-      <p className="text-primary flex items-center gap-1.5 text-xs font-semibold">
-        <Sparkles aria-hidden className="size-3.5" /> From your notes
-      </p>
+      <p className="font-medium">From your notes</p>
       {explanation.supported ? (
         <>
-          <p className="leading-relaxed">{explanation.explanation}</p>
-          <figure className="border-notes rounded-r-lg border-l-4 py-1 pl-3">
-            <blockquote className="italic">“{explanation.quote}”</blockquote>
-            <figcaption className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-              <BookOpen aria-hidden className="size-3 shrink-0" />
-              {citation.title}
-              {citation.page !== undefined && `, page ${citation.page}`}
-            </figcaption>
-          </figure>
+          <p>{explanation.explanation}</p>
+          <Quote title={citation.title} page={citation.page}>
+            “{explanation.quote}”
+          </Quote>
         </>
       ) : (
-        <p className="leading-relaxed">
+        <p>
           Your notes don’t say enough to explain why “{explanation.your_answer}” is wrong. The
           answer is “{explanation.correct_answer}”. It’s worth adding a line about it to “
           {citation.title}”.
         </p>
       )}
-      <p className="text-muted-foreground border-t pt-2 text-xs">
+      <p className="text-muted-foreground text-[0.8125rem]">
         Written by AI from your notes only. The quote is checked against your notes.
       </p>
     </section>

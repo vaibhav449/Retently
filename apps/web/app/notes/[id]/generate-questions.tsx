@@ -4,7 +4,7 @@ import {
   generateQuestionsQueuedResponseSchema,
   type IngestCompletedPayload,
 } from "@repo/contracts";
-import { Sparkles } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer } from "react";
@@ -89,18 +89,12 @@ export function GenerateQuestions({
 
   const busy = isBusy(state);
   return (
-    <div className="flex flex-col items-start gap-2">
-      <Button
-        type="button"
-        size="lg"
-        onClick={generate}
-        disabled={disabled || !sourceId || busy}
-        className="brand-gradient text-white shadow-[0_10px_24px_-12px_#6d28d9] hover:opacity-95"
-      >
-        <Sparkles />
+    <div className="flex flex-col gap-2.5">
+      <Button type="button" onClick={generate} disabled={disabled || !sourceId || busy}>
+        {busy && <LoaderCircle aria-hidden className="animate-spin" />}
         {busy ? "Generating questions…" : "Generate questions"}
       </Button>
-      <div aria-live="polite" className="text-sm">
+      <div aria-live="polite" className="text-sm empty:hidden">
         {state.status === "slow" && <p className="text-muted-foreground">{MESSAGES.slow}</p>}
         {state.status === "done" && <Summary result={state.result} />}
         {(state.status === "failed" || state.status === "error") && (
@@ -135,7 +129,7 @@ function Summary({ result }: { result: IngestCompletedPayload }) {
             ? "No new questions yet."
             : "No new questions: this note hasn't changed."}{" "}
         {withQuestions > 0 && (
-          <Link href="/review" className="text-review font-semibold hover:underline">
+          <Link href="/review" className="font-medium underline underline-offset-3">
             Review them
           </Link>
         )}

@@ -12,7 +12,6 @@ export default function NewExamPage() {
     <PageShell>
       <BackLink href="/exams">All exams</BackLink>
       <PageHeader
-        section="exams"
         title="Plan for an exam"
         description="Pick the date, the notes it covers and how much you want to remember on the day."
       />
