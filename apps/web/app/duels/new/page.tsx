@@ -12,7 +12,6 @@ export default function NewDuelPage() {
     <PageShell>
       <BackLink href="/duels">All duels</BackLink>
       <PageHeader
-        section="duels"
         title="New duel"
         description="You and your opponent get the same ten questions. Most right answers win; the faster one wins a tie."
       />

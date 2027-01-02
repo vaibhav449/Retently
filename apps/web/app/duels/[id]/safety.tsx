@@ -2,10 +2,11 @@
 
 import type { ReportReason } from "@repo/contracts";
 import { type FormEvent, useId, useState } from "react";
+import { Panel, PanelBody, PanelHead } from "@/components/panel";
 import { Button } from "@/components/ui/button";
+import { Select, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { call, failureText } from "@/lib/duel-client";
-import { FIELD } from "../note-select";
 import { Problem } from "../parts";
 import { REPORT_REASONS } from "../text";
 import { ActionButton } from "./action";
@@ -44,10 +45,7 @@ export function Safety({
   }
 
   return (
-    <section
-      className="flex flex-col gap-3 border-t pt-5"
-      aria-label={`Block or report ${opponent}`}
-    >
+    <section className="flex flex-col gap-3" aria-label={`Block or report ${opponent}`}>
       {reported && (
         <p role="status" className="text-sm">
           Thank you. We&apos;ll look at your report. {opponent} can no longer reach you.
@@ -84,7 +82,7 @@ export function Safety({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="-ms-2.5 flex flex-wrap items-center gap-1">
           {blocked ? (
             <ActionButton
               label={`Unblock ${opponent}`}
@@ -142,62 +140,60 @@ function ReportForm({
   }
 
   return (
-    <form
-      onSubmit={(event) => void send(event)}
-      className="study-panel flex flex-col gap-4"
-      aria-label="Report"
-    >
-      <h2 className="font-display text-xl font-bold">
-        {about ? "Report this message" : `Report ${opponent}`}
-      </h2>
-      {about && (
-        <blockquote className="border-l-4 pl-3 text-sm break-words">{about.body}</blockquote>
-      )}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={reasonId}>What is wrong?</Label>
-        <select
-          id={reasonId}
-          value={reason}
-          onChange={(event) => setReason(event.target.value as ReportReason)}
-          className={`${FIELD} h-11`}
-          required
-        >
-          <option value="" disabled>
-            Choose a reason
-          </option>
-          {Object.entries(REPORT_REASONS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={detailsId}>Anything else? (optional)</Label>
-        <textarea
-          id={detailsId}
-          value={details}
-          onChange={(event) => setDetails(event.target.value)}
-          maxLength={1000}
-          rows={3}
-          className={FIELD}
-        />
-      </div>
-      <p className="text-muted-foreground text-sm">
-        {about
-          ? "We get a copy of this message and the few before it."
-          : "We get a copy of this duel's topic and their name."}{" "}
-        Reporting also blocks {opponent} for you. They aren&apos;t told who reported them.
-      </p>
-      {problem && <Problem>{problem}</Problem>}
-      <div className="flex gap-2">
-        <Button type="submit" variant="destructive" disabled={sending}>
-          {sending ? "Sending…" : "Send the report"}
-        </Button>
-        <Button variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
+    <form onSubmit={(event) => void send(event)} aria-label="Report">
+      <Panel>
+        <PanelHead title={about ? "Report this message" : `Report ${opponent}`} />
+        <PanelBody className="flex flex-col gap-4 p-4">
+          {about && (
+            <blockquote className="border-input border-s-2 ps-3 text-sm break-words">
+              {about.body}
+            </blockquote>
+          )}
+          <div className="flex max-w-md flex-col gap-2">
+            <Label htmlFor={reasonId}>What is wrong?</Label>
+            <Select
+              id={reasonId}
+              value={reason}
+              onChange={(event) => setReason(event.target.value as ReportReason)}
+              required
+            >
+              <option value="" disabled>
+                Choose a reason
+              </option>
+              {Object.entries(REPORT_REASONS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={detailsId}>Anything else? (optional)</Label>
+            <Textarea
+              id={detailsId}
+              value={details}
+              onChange={(event) => setDetails(event.target.value)}
+              maxLength={1000}
+              rows={3}
+            />
+          </div>
+          <p className="text-muted-foreground text-sm">
+            {about
+              ? "We get a copy of this message and the few before it."
+              : "We get a copy of this duel's topic and their name."}{" "}
+            Reporting also blocks {opponent} for you. They aren&apos;t told who reported them.
+          </p>
+          {problem && <Problem>{problem}</Problem>}
+          <div className="flex gap-2">
+            <Button type="submit" variant="destructive" disabled={sending}>
+              {sending ? "Sending…" : "Send the report"}
+            </Button>
+            <Button variant="outline" onClick={onCancel}>
+              Cancel
+            </Button>
+          </div>
+        </PanelBody>
+      </Panel>
     </form>
   );
 }

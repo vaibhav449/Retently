@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading, PageHeader, PageShell } from "@/components/page";
+import { Loading } from "@/components/page";
 import { requireUser } from "@/lib/session";
 import { ReviewSession } from "./review-session";
 
@@ -8,16 +8,12 @@ export const metadata: Metadata = { title: "Review · Retently" };
 
 export default function ReviewPage() {
   return (
-    <PageShell className="max-w-[48rem]">
-      <PageHeader
-        section="review"
-        title="Daily review"
-        description="Say how sure you are first. Then answer."
-      />
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-1 px-4 py-6 sm:px-6 sm:py-10">
+      <h1 className="text-sm font-semibold">Daily review</h1>
       <Suspense fallback={<Loading>Loading your account…</Loading>}>
         <SignedInSession />
       </Suspense>
-    </PageShell>
+    </main>
   );
 }
 

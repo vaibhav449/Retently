@@ -5,11 +5,11 @@ import { CircleX, Hourglass, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Loading, PageHeader } from "@/components/page";
-import { Notice } from "@/components/question";
+import { Empty, Panel, PanelBody } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
 import { call } from "@/lib/duel-client";
 import { LocalTime } from "../local-time";
-import { DUEL_HUE, SetupChips } from "../parts";
+import { SetupLine } from "../parts";
 import { FAILURE_TEXT } from "../text";
 import { useDuelUpdates } from "../use-duel-updates";
 import { type Act, ActionButton } from "./action";
@@ -42,8 +42,10 @@ export function DuelScreen({ initial, origin }: { initial: Duel; origin: string 
   const playing = inPlay || (duel.status === "ready" && !duel.you.finished);
   return (
     <>
-      <PageHeader section="duels" title={duel.topic} />
-      <SetupChips duel={duel} />
+      <div className="flex flex-col gap-1.5">
+        <PageHeader title={duel.topic} />
+        <SetupLine duel={duel} />
+      </div>
       {playing ? (
         <>
           <Play
@@ -85,14 +87,13 @@ function Status({
     case "waiting":
       return (
         <>
-          <Notice
-            hue={DUEL_HUE}
-            icon={<Hourglass aria-hidden className="size-6" />}
+          <Empty
+            icon={<Hourglass aria-hidden />}
             title={duel.listed ? "Looking for an opponent" : "Waiting for your friend"}
           >
             The questions are written once someone joins, because they come from both your notes.
             Open until <LocalTime iso={duel.join_by} />. You can close this page.
-          </Notice>
+          </Empty>
           {inviting}
           {cancel}
         </>
@@ -100,20 +101,22 @@ function Status({
     case "writing":
       return (
         <>
-          <section className="study-panel flex flex-col gap-2" aria-live="polite">
-            <Loading>Writing your questions. This takes a minute or two.</Loading>
-            <p className="text-muted-foreground text-sm">
-              Every question is checked before you see it. You can close this page; the duel waits
-              for you under Duels.
-            </p>
-            {duel.can_retry && (
-              <ActionButton
-                label="It is taking long. Ask again"
-                onClick={() => act("retry")}
-                variant="outline"
-              />
-            )}
-          </section>
+          <Panel aria-live="polite">
+            <PanelBody className="flex flex-col gap-3 p-5">
+              <Loading>Writing your questions. This takes a minute or two.</Loading>
+              <p className="text-muted-foreground text-sm">
+                Every question is checked before you see it. You can close this page; the duel waits
+                for you under Duels.
+              </p>
+              {duel.can_retry && (
+                <ActionButton
+                  label="It is taking long. Ask again"
+                  onClick={() => act("retry")}
+                  variant="outline"
+                />
+              )}
+            </PanelBody>
+          </Panel>
           {inviting}
           {cancel}
         </>
@@ -121,9 +124,8 @@ function Status({
     case "failed":
       return (
         <>
-          <Notice
-            hue="var(--fading)"
-            icon={<TriangleAlert aria-hidden className="size-6" />}
+          <Empty
+            icon={<TriangleAlert aria-hidden />}
             title="No questions this time"
             action={
               duel.can_retry ? (
@@ -134,23 +136,22 @@ function Status({
             }
           >
             {FAILURE_TEXT[duel.failure ?? "unavailable"]}
-          </Notice>
+          </Empty>
           {cancel}
         </>
       );
     case "cancelled":
       return (
         <>
-          <Notice
-            hue="var(--unsure)"
-            icon={<CircleX aria-hidden className="size-6" />}
+          <Empty
+            icon={<CircleX aria-hidden />}
             title="This duel is closed"
             action={<NewDuelLink />}
           >
             {duel.results
               ? `Nobody joined in time. You got ${duel.you.score} of 10 right.`
               : "It was cancelled, or nobody joined in time."}
-          </Notice>
+          </Empty>
           <Questions duel={duel} act={act} />
         </>
       );

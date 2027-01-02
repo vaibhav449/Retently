@@ -11,7 +11,6 @@ export default function AskPage() {
     <PageShell>
       <BackLink href="/notes">All notes</BackLink>
       <PageHeader
-        section="notes"
         title="Ask my notes"
         description="Ask in your own words. The answer comes only from your notes and PDFs, with the lines it is based on."
       />

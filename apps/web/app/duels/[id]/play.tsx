@@ -9,14 +9,15 @@ import {
   type DuelPlayer,
   type DuelQuestion,
 } from "@repo/contracts";
-import { CircleCheck, CircleX, Clock3, Swords } from "lucide-react";
+import { CircleCheck, CircleX, Clock3 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Loading } from "@/components/page";
+import { Panel, PanelBody } from "@/components/panel";
 import { type Mark, OptionButton, SegmentedProgress } from "@/components/question";
 import { Button } from "@/components/ui/button";
 import { call, failureText, RequestFailed } from "@/lib/duel-client";
 import { cn } from "@/lib/utils";
-import { DUEL_BUTTON, DUEL_HUE, Problem } from "../parts";
+import { Problem } from "../parts";
 
 type State =
   | { name: "start" }
@@ -85,36 +86,36 @@ export function Play({
 
   const answered = Math.max(players.you.answered, duel.you.answered);
   return (
-    <section className="study-panel flex flex-col gap-5" aria-label="The duel">
+    <Panel aria-label="The duel">
       <Scores you={players.you} opponent={opponent} />
-      <SegmentedProgress done={answered} planned={10} label="Questions answered" hue={DUEL_HUE} />
-      {state.name === "start" && <Start duel={duel} onStart={next} />}
-      {state.name === "loading" && <Loading>Getting the question…</Loading>}
-      {state.name === "problem" && (
-        <div className="flex flex-col items-start gap-3">
-          <Problem>{state.message}</Problem>
-          <Button className={DUEL_BUTTON} onClick={next}>
-            Try again
-          </Button>
-        </div>
-      )}
-      {state.name === "question" && (
-        <Question
-          key={state.question.id}
-          question={state.question}
-          option={state.option}
-          problem={state.problem}
-          onAnswer={(option) => void answer(state.question, option)}
-        />
-      )}
-      {state.name === "reveal" && (
-        <Reveal
-          question={state.question}
-          reply={state.reply}
-          onNext={() => (state.reply.you.finished ? void onDone() : next())}
-        />
-      )}
-    </section>
+      <PanelBody className="flex flex-col gap-5 p-4 sm:p-6">
+        <SegmentedProgress done={answered} planned={10} label="Questions answered" />
+        {state.name === "start" && <Start duel={duel} onStart={next} />}
+        {state.name === "loading" && <Loading>Getting the question…</Loading>}
+        {state.name === "problem" && (
+          <div className="flex flex-col items-start gap-3">
+            <Problem>{state.message}</Problem>
+            <Button onClick={next}>Try again</Button>
+          </div>
+        )}
+        {state.name === "question" && (
+          <Question
+            key={state.question.id}
+            question={state.question}
+            option={state.option}
+            problem={state.problem}
+            onAnswer={(option) => void answer(state.question, option)}
+          />
+        )}
+        {state.name === "reveal" && (
+          <Reveal
+            question={state.question}
+            reply={state.reply}
+            onNext={() => (state.reply.you.finished ? void onDone() : next())}
+          />
+        )}
+      </PanelBody>
+    </Panel>
   );
 }
 
@@ -124,15 +125,12 @@ const isOver = (error: unknown) =>
 
 function Scores({ you, opponent }: { you: DuelPlayer; opponent: DuelPlayer | null }) {
   return (
-    <div className="flex items-stretch gap-3">
-      <Score name="You" score={you.score} highlight />
-      <span aria-hidden className="text-muted-foreground self-center text-sm font-bold">
-        vs
-      </span>
+    <div className="grid grid-cols-2 divide-x text-sm">
+      <Score name="You" score={you.score} />
       {opponent ? (
         <Score name={opponent.name} score={opponent.score} />
       ) : (
-        <p className="text-muted-foreground flex-1 self-center text-sm">
+        <p className="text-muted-foreground self-center px-3 py-2">
           Your opponent hasn&apos;t joined yet.
         </p>
       )}
@@ -140,24 +138,11 @@ function Scores({ you, opponent }: { you: DuelPlayer; opponent: DuelPlayer | nul
   );
 }
 
-function Score({
-  name,
-  score,
-  highlight = false,
-}: {
-  name: string;
-  score: number;
-  highlight?: boolean;
-}) {
+function Score({ name, score }: { name: string; score: number }) {
   return (
-    <p
-      className={cn(
-        "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-4 py-2",
-        highlight ? "bg-duels/12" : "bg-muted/70",
-      )}
-    >
-      <span className="truncate text-sm font-semibold">{name}</span>
-      <span className="font-display text-2xl font-bold tabular-nums">
+    <p className="flex min-w-0 items-baseline justify-between gap-3 px-3 py-2">
+      <span className="truncate font-medium">{name}</span>
+      <span className="text-xl font-semibold tabular-nums">
         {score}
         <span className="sr-only"> right</span>
       </span>
@@ -168,19 +153,18 @@ function Score({
 function Start({ duel, onStart }: { duel: Duel; onStart: () => void }) {
   const left = 10 - duel.you.answered;
   return (
-    <div className="flex flex-col items-start gap-4">
-      <div>
-        <h2 className="font-display text-2xl font-bold">
+    <div className="flex flex-col items-start gap-5">
+      <div className="flex flex-col gap-1.5">
+        <h2 className="text-2xl font-semibold">
           {left === 10 ? "Ready when you are." : `${left} questions to go.`}
         </h2>
-        <p className="text-muted-foreground max-w-lg text-sm">
+        <p className="text-muted-foreground max-w-lg text-sm text-pretty">
           {duel.seconds_per_question} seconds for each question. The clock starts when you see it
           and keeps running if you leave, so start when you have a few quiet minutes. You can stop
           between two questions.
         </p>
       </div>
-      <Button size="lg" className={DUEL_BUTTON} onClick={onStart}>
-        <Swords aria-hidden />
+      <Button size="lg" onClick={onStart}>
         {left === 10 ? "Start" : "Continue"}
       </Button>
     </div>
@@ -213,7 +197,7 @@ function Question({
       <h2
         ref={heading}
         tabIndex={-1}
-        className="text-lg leading-snug font-semibold outline-none sm:text-xl"
+        className="text-xl font-semibold text-pretty break-words outline-none"
       >
         <span className="sr-only">Question {question.position} of 10: </span>
         {question.prompt}
@@ -252,7 +236,6 @@ export function Options({
       {question.options.map((option, index) => (
         <OptionButton
           key={option.id}
-          hue={DUEL_HUE}
           letter={String.fromCharCode(65 + index)}
           option={option}
           misconception={false}
@@ -303,18 +286,18 @@ function Timer({
       <span
         role="timer"
         className={cn(
-          "flex w-16 items-center gap-1.5 text-sm font-bold tabular-nums",
+          "flex w-14 items-center gap-1.5 text-sm font-medium tabular-nums",
           hurry ? "text-destructive" : "text-muted-foreground",
         )}
       >
         <Clock3 aria-hidden className="size-4" />
         {seconds} s
       </span>
-      <div aria-hidden className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+      <div aria-hidden className="bg-foreground/10 h-1 flex-1 overflow-hidden rounded-full">
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-200 ease-linear",
-            hurry ? "bg-destructive" : "bg-duels",
+            hurry ? "bg-destructive" : "bg-foreground/80",
           )}
           style={{ width: `${(100 * left) / msLimit}%` }}
         />
@@ -342,7 +325,7 @@ function Reveal({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg leading-snug font-semibold sm:text-xl">{question.prompt}</h2>
+      <h2 className="text-xl font-semibold text-pretty break-words">{question.prompt}</h2>
       <Options
         question={question}
         mark={(id) =>
@@ -354,22 +337,20 @@ function Reveal({
         ref={result}
         tabIndex={-1}
         className={cn(
-          "focus-visible:ring-ring/50 flex flex-col gap-1 rounded-xl border p-4 outline-none focus-visible:ring-3",
-          reply.correct ? "border-solid/30 bg-solid/5" : "border-fading/30 bg-fading/5",
+          "flex flex-col gap-1.5 rounded-lg border p-4 text-[0.9375rem] leading-relaxed outline-none",
+          reply.correct ? "border-solid/35 bg-solid/5" : "border-fading/45 bg-fading/6",
         )}
       >
-        <p
-          className={cn(
-            "flex items-center gap-2 font-semibold",
-            reply.correct ? "text-solid" : "text-fading",
-          )}
-        >
-          <Icon aria-hidden className="size-5" />
+        <p className="flex items-center gap-2 font-semibold">
+          <Icon
+            aria-hidden
+            className={cn("size-5", reply.correct ? "text-solid" : "text-fading")}
+          />
           {reply.correct ? "Right" : reply.option_id === null ? "Time's up" : "Not this one"}
         </p>
-        <p className="text-sm leading-relaxed">{reply.explanation}</p>
+        <p>{reply.explanation}</p>
       </div>
-      <Button size="lg" className={`${DUEL_BUTTON} self-end`} onClick={onNext}>
+      <Button size="lg" className="self-end" onClick={onNext}>
         {reply.you.finished ? "See the result" : "Next question"}
       </Button>
     </div>

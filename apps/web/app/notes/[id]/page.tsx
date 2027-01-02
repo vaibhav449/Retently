@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Note · Retently" };
 
 export default function NotePage({ params }: PageProps<"/notes/[id]">) {
   return (
-    <PageShell>
+    <PageShell width="wide">
       <BackLink href="/notes">All notes</BackLink>
       <Suspense fallback={<Loading>Loading your note…</Loading>}>
         <Note params={params} />

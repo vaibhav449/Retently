@@ -3,16 +3,12 @@ import { ExamError, forecastFor } from "@repo/revision";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarClock, Pencil, Repeat } from "lucide-react";
-import { type ReactNode, Suspense } from "react";
-import { BackLink, Loading, PageShell } from "@/components/page";
-import { InstrumentDial } from "@/components/react-bits/instrument-dial";
+import { Suspense } from "react";
+import { BackLink, Loading, PageHeader, PageShell } from "@/components/page";
+import { Panel, PanelBody, PanelHead, Stat, type MemoryState } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageExamDeps } from "@/lib/exams";
 import { requireUser } from "@/lib/session";
-import { hue } from "@/lib/sections";
-import { cn } from "@/lib/utils";
 import { addDays, dayLabels, daysLeftLabel, examDateLabel } from "../format";
 import { DailyPlanBars, RecallHistogram } from "./bars";
 
@@ -49,173 +45,180 @@ function ForecastView({ forecast }: { forecast: ExamForecast }) {
   const targetPct = Math.round(100 * exam.target_retention);
   const today = addDays(exam.exam_date, -exam.days_left);
   const notes = exam.topic_keys.length;
-  const tone = STATUS_TONE[forecast.status];
-  const share = (n: number) => (items.total > 0 ? Math.round((100 * n) / items.total) : 0);
+  const open = items.total > 0 && forecast.status !== "exam_passed";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-start gap-4">
-        <span className="study-icon size-13 shrink-0 rounded-2xl" style={hue("var(--exams)")}>
-          <CalendarClock aria-hidden className="size-6" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl leading-tight font-bold tracking-tight sm:text-5xl">
-            Exam on {examDateLabel(exam.exam_date)}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {daysLeftLabel(exam.days_left)} · {notes} {notes === 1 ? "note" : "notes"} ·{" "}
-            {items.total} {items.total === 1 ? "question" : "questions"} · target {targetPct}%
-          </p>
-        </div>
-      </div>
-
-      <Card
-        className="rounded-[1.5rem] border-l-4 border-(--hue) bg-(--hue)/6 ring-(--hue)/20 [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(7)]"
-        style={hue(tone.css)}
-      >
-        <CardHeader className="gap-2">
-          <p className="eyebrow text-(--hue)">Readiness forecast · {tone.label}</p>
-          <CardTitle>
-            <p
-              data-testid="exam-headline"
-              className="font-display max-w-3xl text-2xl leading-tight font-bold tracking-tight sm:text-3xl"
+    <>
+      <PageHeader
+        title={`Exam on ${examDateLabel(exam.exam_date)}`}
+        description={`${daysLeftLabel(exam.days_left)} · ${notes} ${notes === 1 ? "note" : "notes"} · ${items.total} ${items.total === 1 ? "question" : "questions"} · target ${targetPct}%`}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/exams/${exam.id}/edit`}
+              className={buttonVariants({ variant: "outline" })}
             >
-              {renderExamHeadline(forecast.headline)}
-            </p>
-          </CardTitle>
-          {forecast.approximate && (
-            <CardDescription>
-              Some of these questions are on an older scheduler, so their numbers are approximate.
-            </CardDescription>
-          )}
-        </CardHeader>
-        {forecast.status !== "no_items" && forecast.status !== "exam_passed" && (
-          <CardContent>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="Reviews needed a day">{plan.required_per_day ?? "—"}</Stat>
-              <Stat label="Plan for, a day">
-                {plan.recommended_per_day ?? "—"}
-                {plan.minutes_per_day !== null && plan.minutes_per_day > 0 && (
-                  <span className="text-muted-foreground text-sm font-normal">
-                    {" "}
-                    (~{plan.minutes_per_day} min)
-                  </span>
-                )}
-              </Stat>
-              <Stat label="Your daily slots">{forecast.at_current_pace.slots_per_day}</Stat>
-              <Stat label="At target if you stop now">
-                {forecast.if_nothing_more.at_target}/{items.total}
-              </Stat>
-            </dl>
-          </CardContent>
-        )}
-      </Card>
+              Edit exam
+            </Link>
+            <Link href="/review" className={buttonVariants()}>
+              Start today&apos;s review
+            </Link>
+          </div>
+        }
+      />
 
-      {items.total > 0 && forecast.status !== "exam_passed" && (
-        <section className="study-panel flex flex-col gap-2" aria-labelledby="dials">
-          <h2 id="dials" className="font-display text-xl font-bold">
-            Questions at your target on exam day
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Out of {items.total}, at {targetPct}% recall or better.
-          </p>
-          {/* React Bits Starter `instrument-dial`: each needle sweeps to its share. */}
-          <InstrumentDial
-            variant="gauge"
-            accentColor={tone.hex}
-            size={190}
-            stats={[
-              {
-                label: "If you stop now",
-                value: share(forecast.if_nothing_more.at_target),
-                unit: "%",
-              },
-              {
-                label: "At your current pace",
-                value: share(forecast.at_current_pace.at_target),
-                unit: "%",
-              },
-              { label: "With the plan", value: share(plan.at_target_with_plan), unit: "%" },
-            ]}
-          />
-        </section>
+      <Panel aria-label="Readiness forecast">
+        <PanelBody>
+          <div className="flex gap-3 px-4 py-5 sm:py-6">
+            <span
+              aria-hidden
+              className="mt-2 size-2.5 shrink-0 rounded-full sm:mt-2.5"
+              style={{ background: `var(--${STATE[forecast.status]})` }}
+            />
+            <div className="flex flex-col gap-2">
+              <p
+                data-testid="exam-headline"
+                className="max-w-3xl text-xl font-semibold text-pretty sm:text-2xl"
+              >
+                {renderExamHeadline(forecast.headline)}
+              </p>
+              {forecast.approximate && (
+                <p className="text-muted-foreground text-sm">
+                  Some of these questions are on an older scheduler, so their numbers are
+                  approximate.
+                </p>
+              )}
+            </div>
+          </div>
+          {forecast.status !== "no_items" && forecast.status !== "exam_passed" && (
+            <dl className="bg-border grid grid-cols-2 gap-px border-t bg-clip-padding lg:grid-cols-4">
+              <Stat label="Reviews needed a day" value={plan.required_per_day ?? "—"} />
+              <Stat
+                label="Plan for, a day"
+                value={plan.recommended_per_day ?? "—"}
+                hint={
+                  plan.minutes_per_day !== null && plan.minutes_per_day > 0
+                    ? `about ${plan.minutes_per_day} min`
+                    : undefined
+                }
+              />
+              <Stat label="Your daily slots" value={forecast.at_current_pace.slots_per_day} />
+              <Stat
+                label="At target if you stop now"
+                value={`${forecast.if_nothing_more.at_target}/${items.total}`}
+              />
+            </dl>
+          )}
+        </PanelBody>
+      </Panel>
+
+      {open && (
+        <Panel aria-labelledby="at-target">
+          <PanelHead id="at-target" title="Questions at your target on exam day">
+            <span className="text-muted-foreground text-[0.8125rem]">
+              Out of {items.total}, at {targetPct}% recall or better
+            </span>
+          </PanelHead>
+          <PanelBody>
+            <dl className="bg-border grid gap-px sm:grid-cols-3">
+              <Scenario
+                label="If you stop now"
+                count={forecast.if_nothing_more.at_target}
+                total={items.total}
+                color="bg-fading"
+              />
+              <Scenario
+                label="At your current pace"
+                count={forecast.at_current_pace.at_target}
+                total={items.total}
+                color="bg-foreground/70"
+              />
+              <Scenario
+                label="With the plan"
+                count={plan.at_target_with_plan}
+                total={items.total}
+                color="bg-solid"
+              />
+            </dl>
+          </PanelBody>
+        </Panel>
       )}
 
-      <div className={cn("grid items-start gap-4", items.total > 0 && "lg:grid-cols-2")}>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {items.total > 0 && (
-          <section className="study-panel flex flex-col gap-3">
-            <h2 className="font-display text-xl font-bold">Predicted recall on exam day</h2>
+          <Panel aria-labelledby="recall">
+            <PanelHead id="recall" title="Predicted recall on exam day" />
             <RecallHistogram
               now={forecast.if_nothing_more.histogram}
               withPlan={plan.histogram}
               targetPct={targetPct}
             />
-          </section>
+          </Panel>
         )}
 
-        <section className="study-panel flex flex-col gap-3">
-          <h2 className="font-display text-xl font-bold">Daily plan</h2>
+        <Panel aria-labelledby="daily-plan">
+          <PanelHead id="daily-plan" title="Daily plan" />
           {plan.per_day.length > 0 ? (
             <DailyPlanBars
               perDay={plan.per_day}
               dayLabels={dayLabels(today, plan.per_day.length)}
             />
           ) : (
-            <p className="text-muted-foreground text-sm">
+            <PanelBody className="text-muted-foreground p-4 text-sm">
               {forecast.status === "exam_passed"
                 ? "This exam is over."
                 : items.total === 0
                   ? "Nothing to plan until these notes have questions."
                   : "No study days are left before the exam."}
-            </p>
+            </PanelBody>
           )}
-        </section>
+        </Panel>
       </div>
 
-      <footer className="text-muted-foreground flex flex-col gap-2 border-t pt-4 text-xs">
-        <p className="font-medium">How this is worked out</p>
-        <ul className="list-disc space-y-1 pl-4">
+      <footer className="text-muted-foreground flex max-w-3xl flex-col gap-2 text-[0.8125rem]">
+        <p className="text-foreground font-medium">How this is worked out</p>
+        <ul className="list-disc space-y-1 ps-4">
           {forecast.assumptions.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       </footer>
-
-      <nav className="flex flex-wrap gap-2">
-        <Link
-          href="/review"
-          className={cn(
-            buttonVariants({ size: "lg" }),
-            "bg-review hover:bg-review/90 text-white dark:text-[#0b0d17]",
-          )}
-        >
-          <Repeat aria-hidden />
-          Start today&apos;s review
-        </Link>
-        <Link href={`/exams/${exam.id}/edit`} className={buttonVariants({ variant: "outline" })}>
-          <Pencil aria-hidden />
-          Edit exam
-        </Link>
-      </nav>
-    </div>
+    </>
   );
 }
 
-function Stat({ label, children }: { label: string; children: ReactNode }) {
+/** One way the next days could go: the share of questions at the target, and its bar. */
+function Scenario({
+  label,
+  count,
+  total,
+  color,
+}: {
+  label: string;
+  count: number;
+  total: number;
+  color: string;
+}) {
+  const share = Math.round((100 * count) / total);
   return (
-    <div className="bg-card flex flex-col gap-1 rounded-lg border p-3">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="font-display text-2xl font-bold tabular-nums">{children}</dd>
+    <div className="bg-background flex flex-col gap-2 p-4 sm:px-5">
+      <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>
+      <dd className="flex flex-col gap-3">
+        <span className="text-2xl font-medium">{share}%</span>
+        <span aria-hidden className="bg-foreground/8 h-1.5 overflow-hidden rounded-full">
+          <span className={`block h-full rounded-full ${color}`} style={{ width: `${share}%` }} />
+        </span>
+      </dd>
     </div>
   );
 }
 
-/** The forecast's status as a colour (packages/docs/ui-design.md §2). */
-const STATUS_TONE: Record<ExamForecast["status"], { label: string; css: string; hex: string }> = {
-  on_track: { label: "On track", css: "var(--solid)", hex: "#10b981" },
-  tight: { label: "Tight", css: "var(--fading)", hex: "#f59e0b" },
-  behind: { label: "Behind", css: "var(--misconception)", hex: "#f43f5e" },
-  infeasible: { label: "Out of reach", css: "var(--misconception)", hex: "#f43f5e" },
-  exam_passed: { label: "Over", css: "var(--muted-foreground)", hex: "#64748b" },
-  no_items: { label: "No questions yet", css: "var(--exams)", hex: "#f97316" },
+/** The forecast's status, in the colour of the memory state it means (packages/docs/ui-design.md). */
+const STATE: Record<ExamForecast["status"], MemoryState> = {
+  on_track: "solid",
+  tight: "fading",
+  behind: "misconception",
+  infeasible: "misconception",
+  exam_passed: "fresh",
+  no_items: "fresh",
 };

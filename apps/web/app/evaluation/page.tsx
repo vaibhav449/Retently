@@ -1,8 +1,9 @@
-import { CircleCheck, CircleMinus, FlaskConical, Scale, Sigma, Users } from "lucide-react";
+import { ChevronDown, CircleCheck, CircleMinus } from "lucide-react";
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 import { CalibrationChart, LogLossChart, SchedulerLegend } from "@/components/evaluation/charts";
 import { PageHeader, PageShell } from "@/components/page";
+import { Panel, PanelBody, PanelFoot, PanelHead, Stat } from "@/components/panel";
 import {
   CONSTANT_KEY,
   type EvaluationGroup,
@@ -15,7 +16,7 @@ import {
   SM2_KEY,
   verdict,
 } from "@/lib/evaluation";
-import { hue } from "@/lib/sections";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Evaluation · Retently" };
 
@@ -35,207 +36,196 @@ export default function EvaluationPage() {
     byFamily.length > 0 && byFamily.every((g) => verdict(g).fsrsVsSm2 === "better");
 
   return (
-    <>
-      <AppHeader />
+    <AppShell section="evaluation">
       <PageShell width="wide">
         <PageHeader
-          section="evaluation"
           title="Does the scheduler know what you’ll remember?"
           description="Before every answer, a scheduler predicts the chance it will be right. We replayed every answer of our simulated students through FSRS-6, the scheduler Retently uses, and through SM-2, the classic it replaces, and scored both predictions."
         />
 
-        <section
-          aria-labelledby="verdict"
-          className="study-panel relative flex flex-col gap-4 overflow-hidden"
-        >
-          <span aria-hidden className="bg-evaluation absolute inset-y-0 left-0 w-1" />
-          <h2 id="verdict" className="font-display text-2xl font-bold sm:text-3xl">
-            {headline.fsrsVsSm2 === "better"
-              ? "FSRS-6 predicts recall better than SM-2."
-              : headline.fsrsVsSm2 === "worse"
-                ? "SM-2 predicts recall better than FSRS-6."
-                : "FSRS-6 and SM-2 can’t be told apart on this data."}
-          </h2>
-          <p className="text-muted-foreground max-w-3xl leading-relaxed">
-            Across {overall.answers.toLocaleString("en-IN")} answers, FSRS-6’s log loss is{" "}
-            <strong className="text-foreground tabular-nums">{fixed(-diff.value)}</strong> lower
-            (95% interval {fixed(-diff.high)} to {fixed(-diff.low)}, from resampling whole students{" "}
-            {report.bootstrap.toLocaleString("en-IN")} times).
-            {winsEverywhere &&
-              " It wins in every group of students, including the ones whose memory doesn’t follow FSRS’s own equations."}
-          </p>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat
-              icon={FlaskConical}
-              color="var(--viz-fsrs)"
-              label="FSRS-6 log loss"
-              value={fsrs ? fixed(fsrs.logLoss.value) : "—"}
-            />
-            <Stat
-              icon={Scale}
-              color="var(--viz-sm2)"
-              label="SM-2 log loss"
-              value={sm2 ? fixed(sm2.logLoss.value) : "—"}
-            />
-            <Stat
-              icon={Sigma}
-              color="var(--evaluation)"
-              label="Difference, 95% interval"
-              value={`${fixed(diff.value)}`}
-              detail={`${fixed(diff.low)} to ${fixed(diff.high)}`}
-            />
-            <Stat
-              icon={Users}
-              color="var(--viz-reference)"
-              label="Simulated students"
-              value={String(overall.students)}
-              detail={`${overall.answers.toLocaleString("en-IN")} answers scored`}
-            />
-          </dl>
-        </section>
+        <Panel aria-labelledby="verdict">
+          <PanelBody>
+            <div className="flex flex-col gap-2 px-4 py-5 sm:py-6">
+              <h2 id="verdict" className="text-2xl font-semibold text-balance">
+                {headline.fsrsVsSm2 === "better"
+                  ? "FSRS-6 predicts recall better than SM-2."
+                  : headline.fsrsVsSm2 === "worse"
+                    ? "SM-2 predicts recall better than FSRS-6."
+                    : "FSRS-6 and SM-2 can’t be told apart on this data."}
+              </h2>
+              <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
+                Across {overall.answers.toLocaleString("en-IN")} answers, FSRS-6’s log loss is{" "}
+                <strong className="text-foreground font-medium">{fixed(-diff.value)}</strong> lower
+                (95% interval {fixed(-diff.high)} to {fixed(-diff.low)}, from resampling whole
+                students {report.bootstrap.toLocaleString("en-IN")} times).
+                {winsEverywhere &&
+                  " It wins in every group of students, including the ones whose memory doesn’t follow FSRS’s own equations."}
+              </p>
+            </div>
+            <dl className="bg-border grid grid-cols-2 gap-px border-t bg-clip-padding lg:grid-cols-4">
+              <Stat
+                label={<SeriesKey color="var(--viz-fsrs)">FSRS-6 log loss</SeriesKey>}
+                value={fsrs ? fixed(fsrs.logLoss.value) : "—"}
+                hint="Lower is better"
+              />
+              <Stat
+                label={<SeriesKey color="var(--viz-sm2)">SM-2 log loss</SeriesKey>}
+                value={sm2 ? fixed(sm2.logLoss.value) : "—"}
+                hint="Lower is better"
+              />
+              <Stat
+                label="Difference, 95% interval"
+                value={fixed(diff.value)}
+                hint={`${fixed(diff.low)} to ${fixed(diff.high)}`}
+              />
+              <Stat
+                label="Simulated students"
+                value={overall.students}
+                hint={`${overall.answers.toLocaleString("en-IN")} answers scored`}
+              />
+            </dl>
+          </PanelBody>
+        </Panel>
 
-        <section aria-labelledby="error" className="study-panel flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 id="error" className="font-display text-xl font-bold">
-              Prediction error, by group of students
-            </h2>
-            <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
+        <Panel aria-labelledby="error">
+          <PanelHead id="error" title="Prediction error, by group of students">
+            <SchedulerLegend />
+          </PanelHead>
+          <PanelBody className="p-4 sm:p-6">
+            <LogLossChart groups={groups} />
+          </PanelBody>
+          <PanelFoot>
+            <p className="max-w-3xl py-1">
               Log loss punishes confident wrong predictions most: lower is better. Each line is the
-              95% interval. The grey rows set the range: always predicting the group’s average is
+              95% interval. The hollow rows set the range: always predicting the group’s average is
               the floor any model must beat, and the hidden truth the simulator used is the best any
               model could score.
             </p>
-          </div>
-          <SchedulerLegend />
-          <LogLossChart groups={groups} />
-        </section>
+          </PanelFoot>
+        </Panel>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[1.1fr_1fr]">
-          <section aria-labelledby="calibration" className="study-panel flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <h2 id="calibration" className="font-display text-xl font-bold">
-                When it says 70%, are 70% right?
-              </h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.1fr_1fr]">
+          <Panel aria-labelledby="calibration">
+            <PanelHead id="calibration" title="When it says 70%, are 70% right?" />
+            <PanelBody className="p-4 sm:p-6">
+              <CalibrationChart group={overall} />
+            </PanelBody>
+            <PanelFoot>
+              <p className="py-1">
                 All {overall.answers.toLocaleString("en-IN")} answers, grouped by the predicted
                 chance of a correct answer. Points below the dashed line mean the model was too
                 sure. Hover or tab to a point for its numbers.
               </p>
-            </div>
-            <CalibrationChart group={overall} />
-          </section>
+            </PanelFoot>
+          </Panel>
 
-          <section aria-labelledby="honest" className="study-panel flex flex-col gap-3">
-            <h2 id="honest" className="font-display text-xl font-bold">
-              What this shows, and what it doesn’t
-            </h2>
-            <ul className="flex flex-col gap-3 text-sm leading-relaxed">
-              {byFamily.map((group) => (
-                <FamilyFinding key={group.name} group={group} />
-              ))}
-              <Finding ok={false}>
-                <strong>These are simulated students, not real ones.</strong> Each has a hidden
-                memory model, so we know the true chance behind every answer. Real students start
-                using Retently in January 2027, and the same comparison will run on their answers.
-              </Finding>
-              <Finding ok={false}>
-                <strong>FSRS-6 runs with its default parameters.</strong> It has not yet learnt
-                anything about each student. Fitting its parameters to each student’s own history is
-                the next step, and the hidden truth shows how much room there is.
-              </Finding>
-            </ul>
-          </section>
+          <Panel aria-labelledby="honest">
+            <PanelHead id="honest" title="What this shows, and what it doesn’t" />
+            <PanelBody>
+              <ul className="divide-y text-sm leading-relaxed">
+                {byFamily.map((group) => (
+                  <FamilyFinding key={group.name} group={group} />
+                ))}
+                <Finding ok={false}>
+                  <strong className="font-medium">
+                    These are simulated students, not real ones.
+                  </strong>{" "}
+                  Each has a hidden memory model, so we know the true chance behind every answer.
+                  Real students start using Retently in January 2027, and the same comparison will
+                  run on their answers.
+                </Finding>
+                <Finding ok={false}>
+                  <strong className="font-medium">FSRS-6 runs with its default parameters.</strong>{" "}
+                  It has not yet learnt anything about each student. Fitting its parameters to each
+                  student’s own history is the next step, and the hidden truth shows how much room
+                  there is.
+                </Finding>
+              </ul>
+            </PanelBody>
+          </Panel>
         </div>
 
-        <section aria-labelledby="method" className="study-panel flex flex-col gap-4">
-          <h2 id="method" className="font-display text-xl font-bold">
-            How it was measured
-          </h2>
-          <ol className="grid gap-4 text-sm leading-relaxed md:grid-cols-2 xl:grid-cols-4">
-            <Step n={1} title="Simulate">
-              {cohort
-                ? `${cohort.students} students study for ${cohort.days} days (${day.format(new Date(cohort.firstDate))} – ${day.format(new Date(cohort.endDate))}), each with a hidden memory model: ${byFamily
-                    .map((g) => `${g.students} ${FAMILY[g.name]?.short ?? g.name}`)
-                    .join(", ")}.`
-                : "Synthetic students study with a hidden memory model each."}
-            </Step>
-            <Step n={2} title="Replay">
-              Every answer, in time order, goes through FSRS-6 and through SM-2. Just before each
-              answer, each model gives its chance of recall. First sightings of a question are
-              skipped: no model has seen it yet.
-            </Step>
-            <Step n={3} title="Allow for guessing">
-              A 4-option question can be guessed, so recall R becomes P(correct) = ¼ + ¾·R, for both
-              models alike. SM-2 has no forecast of its own, so its interval gives one: R =
-              0.9^(days since / interval).
-            </Step>
-            <Step n={4} title="Score">
-              Log loss, AUC (how well right answers rank above wrong ones) and calibration error.
-              The 95% intervals come from resampling whole students{" "}
-              {report.bootstrap.toLocaleString("en-IN")} times.
-            </Step>
-          </ol>
-          <p className="text-muted-foreground border-t pt-4 text-xs leading-relaxed">
-            Saved report from {day.format(new Date(report.generatedAt))}: schedulers{" "}
-            {Object.values(report.schedulers).join(" and ")}, resampling seed “{report.seed}”
-            {cohort && `, cohort “${cohort.seed}” (${cohort.version}, config ${cohort.configHash})`}
-            . Reproduce it with <code>npm run db:seed</code> and then{" "}
-            <code>npm run eval:snapshot</code>.
-          </p>
-        </section>
+        <Panel aria-labelledby="method">
+          <PanelHead id="method" title="How it was measured" />
+          <PanelBody>
+            <ol className="bg-border grid gap-px text-sm leading-relaxed md:grid-cols-2 xl:grid-cols-4">
+              <Step n={1} title="Simulate">
+                {cohort
+                  ? `${cohort.students} students study for ${cohort.days} days (${day.format(new Date(cohort.firstDate))} – ${day.format(new Date(cohort.endDate))}), each with a hidden memory model: ${byFamily
+                      .map((g) => `${g.students} ${FAMILY[g.name]?.short ?? g.name}`)
+                      .join(", ")}.`
+                  : "Synthetic students study with a hidden memory model each."}
+              </Step>
+              <Step n={2} title="Replay">
+                Every answer, in time order, goes through FSRS-6 and through SM-2. Just before each
+                answer, each model gives its chance of recall. First sightings of a question are
+                skipped: no model has seen it yet.
+              </Step>
+              <Step n={3} title="Allow for guessing">
+                A 4-option question can be guessed, so recall R becomes P(correct) = ¼ + ¾·R, for
+                both models alike. SM-2 has no forecast of its own, so its interval gives one: R =
+                0.9^(days since / interval).
+              </Step>
+              <Step n={4} title="Score">
+                Log loss, AUC (how well right answers rank above wrong ones) and calibration error.
+                The 95% intervals come from resampling whole students{" "}
+                {report.bootstrap.toLocaleString("en-IN")} times.
+              </Step>
+            </ol>
+          </PanelBody>
+          <PanelFoot>
+            <p className="py-1">
+              Saved report from {day.format(new Date(report.generatedAt))}: schedulers{" "}
+              {Object.values(report.schedulers).join(" and ")}, resampling seed “{report.seed}”
+              {cohort &&
+                `, cohort “${cohort.seed}” (${cohort.version}, config ${cohort.configHash})`}
+              . Reproduce it with <code className="font-mono">npm run db:seed</code> and then{" "}
+              <code className="font-mono">npm run eval:snapshot</code>.
+            </p>
+          </PanelFoot>
+        </Panel>
 
-        <section aria-labelledby="numbers" className="study-panel">
-          <details>
-            <summary className="font-display cursor-pointer text-xl font-bold" id="numbers">
+        <Panel aria-labelledby="numbers">
+          <details className="group flex flex-col gap-1">
+            <summary
+              id="numbers"
+              className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden"
+            >
               All the numbers
+              <ChevronDown
+                aria-hidden
+                className="text-muted-foreground size-4 transition-transform group-open:rotate-180"
+              />
             </summary>
-            <div className="mt-4 flex flex-col gap-6">
+            <PanelBody className="flex flex-col gap-8 p-4 sm:p-6">
               {groups.map((group) => (
                 <NumbersTable key={group.name} group={group} />
               ))}
-            </div>
+            </PanelBody>
           </details>
-        </section>
+        </Panel>
       </PageShell>
-    </>
+    </AppShell>
   );
 }
 
-function Stat({
-  icon: Icon,
-  color,
-  label,
-  value,
-  detail,
-}: {
-  icon: typeof Users;
-  color: string;
-  label: string;
-  value: string;
-  detail?: string;
-}) {
+/** A label with the chart's colour for that model beside it. */
+function SeriesKey({ color, children }: { color: string; children: React.ReactNode }) {
   return (
-    <div className="bg-muted/50 flex items-center gap-3 rounded-2xl p-4">
-      <span className="study-icon size-10 shrink-0" style={hue(color)}>
-        <Icon aria-hidden className="size-5" />
-      </span>
-      <div className="flex min-w-0 flex-col-reverse">
-        <dt className="text-muted-foreground text-xs font-medium">
-          {label}
-          {detail && <span className="block tabular-nums">{detail}</span>}
-        </dt>
-        <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
-      </div>
-    </div>
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className="size-2 rounded-full" style={{ background: color }} />
+      {children}
+    </span>
   );
 }
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <li className="flex flex-col gap-1.5">
-      <span className="hue-chip self-start" style={hue("var(--evaluation)")}>
-        {n} · {title}
-      </span>
+    <li className="bg-background flex flex-col gap-1.5 p-4 sm:p-5">
+      <h3 className="font-medium">
+        <span className="text-muted-foreground me-2">{n}</span>
+        {title}
+      </h3>
       <p className="text-muted-foreground">{children}</p>
     </li>
   );
@@ -244,10 +234,10 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 function Finding({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   const Icon = ok ? CircleCheck : CircleMinus;
   return (
-    <li className="flex gap-2.5">
+    <li className="flex gap-3 p-4">
       <Icon
         aria-hidden
-        className={ok ? "text-solid mt-0.5 size-4 shrink-0" : "text-fading mt-0.5 size-4 shrink-0"}
+        className={cn("mt-0.5 size-4 shrink-0", ok ? "text-solid" : "text-muted-foreground")}
       />
       <span>{children}</span>
     </li>
@@ -276,7 +266,8 @@ function FamilyFinding({ group }: { group: EvaluationGroup }) {
       : ` It closes ${pct(Math.max(0, v.gapClosed))} of the gap between the average and the hidden truth.`;
   return (
     <Finding ok={v.fsrsVsSm2 === "better" && v.fsrsVsConstant === "better"}>
-      <strong>{groupTitle(group)}:</strong> {versusSm2} {versusConstant}.{gap}
+      <strong className="font-medium">{groupTitle(group)}:</strong> {versusSm2} {versusConstant}.
+      {gap}
     </Finding>
   );
 }
@@ -287,42 +278,50 @@ function NumbersTable({ group }: { group: EvaluationGroup }) {
     return m ? [m] : [];
   });
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] text-sm">
-        <caption className="mb-2 text-left font-semibold">
-          {groupTitle(group)}{" "}
-          <span className="text-muted-foreground font-normal">
-            · {group.students} students, {group.answers.toLocaleString("en-IN")} answers,{" "}
-            {pct(group.correctRate)} correct
-          </span>
-        </caption>
-        <thead className="text-muted-foreground text-left text-xs">
-          <tr className="border-b">
-            <th className="py-2 pr-4 font-medium">Model</th>
-            <th className="py-2 pr-4 font-medium">Log loss [95%]</th>
-            <th className="py-2 pr-4 font-medium">AUC [95%]</th>
-            <th className="py-2 pr-4 font-medium">Calibration error</th>
-            <th className="py-2 font-medium">Brier</th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          {rows.map((m) => (
-            <tr key={m.key} className="border-b last:border-0">
-              <th scope="row" className="py-2 pr-4 text-left font-medium">
-                {m.label}
-              </th>
-              <td className="py-2 pr-4">
-                {fixed(m.logLoss.value)} [{fixed(m.logLoss.low)}, {fixed(m.logLoss.high)}]
-              </td>
-              <td className="py-2 pr-4">
-                {fixed(m.auc.value)} [{fixed(m.auc.low)}, {fixed(m.auc.high)}]
-              </td>
-              <td className="py-2 pr-4">{fixed(m.rmseBins.value)}</td>
-              <td className="py-2">{fixed(m.brier)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="@container text-sm">
+      <p id={`numbers-${group.name}`} className="mb-1 font-medium">
+        {groupTitle(group)}{" "}
+        <span className="text-muted-foreground font-normal">
+          · {group.students} students, {group.answers.toLocaleString("en-IN")} answers,{" "}
+          {pct(group.correctRate)} correct
+        </span>
+      </p>
+      {/* On a phone the numbers scroll under the names, and fade out where they go on. */}
+      <div className="overflow-x-auto @max-2xl:mask-r-from-[calc(100%-1.5rem)]">
+        <div className="min-w-max @max-2xl:pe-6">
+          <table
+            aria-labelledby={`numbers-${group.name}`}
+            className="w-full whitespace-nowrap [&_tr>*:first-child]:sticky [&_tr>*:first-child]:start-0 [&_tr>*:first-child]:bg-background"
+          >
+            <thead className="text-muted-foreground text-[0.8125rem]">
+              <tr className="border-b">
+                <th className="py-2 pe-6 text-start font-medium">Model</th>
+                <th className="py-2 pe-6 text-start font-medium">Log loss [95%]</th>
+                <th className="py-2 pe-6 text-start font-medium">AUC [95%]</th>
+                <th className="py-2 pe-6 text-start font-medium">Calibration error</th>
+                <th className="py-2 text-start font-medium">Brier</th>
+              </tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {rows.map((m) => (
+                <tr key={m.key} className="border-b last:border-0">
+                  <th scope="row" className="py-2 pe-6 text-start font-medium">
+                    {m.label}
+                  </th>
+                  <td className="py-2 pe-6">
+                    {fixed(m.logLoss.value)} [{fixed(m.logLoss.low)}, {fixed(m.logLoss.high)}]
+                  </td>
+                  <td className="py-2 pe-6">
+                    {fixed(m.auc.value)} [{fixed(m.auc.low)}, {fixed(m.auc.high)}]
+                  </td>
+                  <td className="py-2 pe-6">{fixed(m.rmseBins.value)}</td>
+                  <td className="py-2">{fixed(m.brier)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
       <p className="text-muted-foreground mt-2 text-xs tabular-nums">
         FSRS-6 − SM-2 log loss: {fixed(group.difference.logLoss.value, 4)} [
         {fixed(group.difference.logLoss.low, 4)}, {fixed(group.difference.logLoss.high, 4)}]

@@ -1,9 +1,10 @@
 "use client";
 
 import { type NoteCheck, noteCheckSchema, type NoteFinding } from "@repo/contracts";
-import { Check, LoaderCircle, SearchCheck, X } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 
 interface CheckNotesProps {
@@ -133,105 +134,102 @@ export function CheckNotes({
   const { findings, checked, total } = check;
   const started = checked > 0;
   return (
-    <section aria-labelledby="check-notes" className="study-panel flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-0.5">
-          <h2 id="check-notes" className="font-display text-xl font-bold">
-            Check for mistakes
-          </h2>
-          <p className="text-muted-foreground text-sm">
+    <Panel aria-labelledby="check-notes">
+      <PanelHead id="check-notes" title="Check for mistakes" />
+      <PanelBody className="divide-y">
+        <div className="flex flex-col gap-3 p-3 text-sm">
+          <p className="text-muted-foreground">
             AI reads your {onFix ? "note" : "PDF"} and points out what looks wrong. You decide what
             to change.
           </p>
-        </div>
-        <Button
-          type="button"
-          size="lg"
-          variant="outline"
-          onClick={() => void run()}
-          disabled={disabled || busy}
-        >
-          {busy ? (
-            <LoaderCircle aria-hidden className="animate-spin" />
-          ) : (
-            <SearchCheck aria-hidden />
-          )}
-          {busy ? "Checking…" : `Check my ${onFix ? "notes" : "PDF"}`}
-        </Button>
-      </div>
-
-      <div aria-live="polite" className="flex flex-col gap-1 text-sm empty:hidden">
-        {busy && total > 0 && (
-          <p className="text-muted-foreground tabular-nums">
-            {checked} of {plural(total, "passage")} read
-          </p>
-        )}
-        {!busy && started && (
-          <p>
-            {findings.length > 0
-              ? `${plural(findings.length, "sentence")} worth checking.`
-              : fixed > 0
-                ? "Nothing left to fix."
-                : "Nothing flagged in what was read."}{" "}
-            {checked < total && (
-              <span className="text-muted-foreground">
-                {plural(total - checked, "passage")} not checked yet.
-              </span>
-            )}
-          </p>
-        )}
-        {fixed > 0 && (
-          <p className="text-solid">
-            {plural(fixed, "sentence")} corrected in your note. Ctrl+Z in the note undoes it.
-          </p>
-        )}
-        {message && (
-          <p role="alert" className="text-destructive">
-            {message}
-          </p>
-        )}
-      </div>
-
-      {findings.length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {findings.map((finding) => (
-            <li
-              key={finding.id}
-              className="border-fading/30 bg-fading/5 flex flex-col gap-2 rounded-xl border p-4 text-sm"
-            >
-              <blockquote className="font-medium">“{finding.quote}”</blockquote>
-              {finding.page !== null && (
-                <p className="text-muted-foreground text-xs">Page {finding.page}</p>
-              )}
-              <p className="text-muted-foreground leading-relaxed">{finding.problem}</p>
-              <p className="border-solid/60 rounded-r-lg border-l-4 py-1 pl-3">
-                <span className="text-solid block text-xs font-semibold">Suggested</span>
-                {finding.correction}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void run()}
+            disabled={disabled || busy}
+          >
+            {busy && <LoaderCircle aria-hidden className="animate-spin" />}
+            {busy ? "Checking…" : `Check my ${onFix ? "notes" : "PDF"}`}
+          </Button>
+          <div aria-live="polite" className="flex flex-col gap-1 empty:hidden">
+            {busy && total > 0 && (
+              <p className="text-muted-foreground tabular-nums">
+                {checked} of {plural(total, "passage")} read
               </p>
-              <div className="flex gap-2 pt-1">
-                {onFix && (
-                  <Button size="sm" onClick={() => fix(finding)} disabled={disabled || busy}>
-                    <Check aria-hidden /> Fix it
-                  </Button>
+            )}
+            {!busy && started && (
+              <p>
+                {findings.length > 0
+                  ? `${plural(findings.length, "sentence")} worth checking.`
+                  : fixed > 0
+                    ? "Nothing left to fix."
+                    : "Nothing flagged in what was read."}{" "}
+                {checked < total && (
+                  <span className="text-muted-foreground">
+                    {plural(total - checked, "passage")} not checked yet.
+                  </span>
                 )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => void ignore(finding)}
-                  disabled={busy}
-                >
-                  <X aria-hidden /> Ignore
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              </p>
+            )}
+            {fixed > 0 && (
+              <p className="text-muted-foreground">
+                {plural(fixed, "sentence")} corrected in your note. Ctrl+Z in the note undoes it.
+              </p>
+            )}
+            {message && (
+              <p role="alert" className="text-destructive">
+                {message}
+              </p>
+            )}
+          </div>
+        </div>
+        {findings.length > 0 && (
+          <ul className="divide-y">
+            {findings.map((finding) => (
+              <li key={finding.id} className="flex flex-col gap-2.5 p-3 text-sm">
+                <blockquote className="border-fading border-s-2 ps-2.5 font-medium wrap-break-word">
+                  “{finding.quote}”
+                  {finding.page !== null && (
+                    <span className="text-muted-foreground block text-[0.8125rem] font-normal">
+                      Page {finding.page}
+                    </span>
+                  )}
+                </blockquote>
+                <p className="text-muted-foreground">{finding.problem}</p>
+                <p className="wrap-break-word">
+                  <span className="text-muted-foreground block text-[0.8125rem]">Suggested</span>
+                  {finding.correction}
+                </p>
+                <div className="flex gap-1.5">
+                  {onFix && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => fix(finding)}
+                      disabled={disabled || busy}
+                    >
+                      Fix it
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void ignore(finding)}
+                    disabled={busy}
+                  >
+                    Ignore
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PanelBody>
       {started && (
-        <p className="text-muted-foreground text-xs">
+        <PanelFoot>
           AI can be wrong and can miss mistakes. Check anything important in your textbook.
-        </p>
+        </PanelFoot>
       )}
-    </section>
+    </Panel>
   );
 }

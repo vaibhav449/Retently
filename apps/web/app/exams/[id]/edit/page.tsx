@@ -15,7 +15,7 @@ export default function EditExamPage({ params }: PageProps<"/exams/[id]/edit">) 
   return (
     <PageShell>
       <BackLink href="/exams">All exams</BackLink>
-      <PageHeader section="exams" title="Edit exam" />
+      <PageHeader title="Edit exam" />
       <Suspense fallback={<Loading>Loading your exam…</Loading>}>
         <EditExam params={params} />
       </Suspense>

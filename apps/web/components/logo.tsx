@@ -1,30 +1,21 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** The Retently mark: a memory orbit, a node on the ring and one at the centre. */
+/** The Retently mark: a memory fades, a review (the dot) lifts it, and it fades slower. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
+    <svg
       aria-hidden
-      className={cn(
-        "brand-gradient grid size-9 shrink-0 place-items-center rounded-[0.8rem] text-white shadow-[0_6px_18px_-6px_#6d28d9]",
-        className,
-      )}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      className={cn("size-6 shrink-0", className)}
     >
-      <svg viewBox="0 0 24 24" className="size-[58%]" fill="none">
-        <ellipse
-          cx="12"
-          cy="12"
-          rx="9"
-          ry="5"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          transform="rotate(-28 12 12)"
-        />
-        <circle cx="12" cy="12" r="2.6" fill="currentColor" />
-        <circle cx="19.2" cy="7.2" r="1.7" fill="#fde68a" />
-      </svg>
-    </span>
+      <path d="M2.8 4.2C3.2 12.4 5 17.4 9 20M9 6.2c1.4 6.4 5.2 10.4 12.2 11.6" />
+      <circle cx="9" cy="5.6" r="3.1" stroke="none" className="fill-solid" />
+    </svg>
   );
 }
 
@@ -32,12 +23,10 @@ export function Logo({ className, asLink = true }: { className?: string; asLink?
   const content = (
     <>
       <LogoMark />
-      <span className="font-display text-[1.6rem] leading-none font-bold tracking-tight">
-        Retently
-      </span>
+      <span className="text-[1.0625rem] leading-none font-semibold tracking-tight">Retently</span>
     </>
   );
-  const classes = cn("inline-flex items-center gap-2.5", className);
+  const classes = cn("inline-flex items-center gap-2 rounded-sm", className);
   return asLink ? (
     <Link href="/" className={classes}>
       {content}

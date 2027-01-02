@@ -1,9 +1,10 @@
 "use client";
 
 import type { AskReply } from "@repo/contracts";
-import { BookOpen, LoaderCircle, Search, Sparkles } from "lucide-react";
-import Link from "next/link";
+import { LoaderCircle } from "lucide-react";
 import { type FormEvent, useState, useTransition } from "react";
+import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/panel";
+import { Quote } from "@/components/quote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { askMyNotes } from "@/lib/ask-action";
@@ -36,7 +37,7 @@ export function AskForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
+      <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row">
         <Input
           aria-label="Your question"
           placeholder="Why do video calls use UDP?"
@@ -48,7 +49,7 @@ export function AskForm() {
           readOnly={pending}
         />
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : <Search aria-hidden />}
+          {pending && <LoaderCircle aria-hidden className="animate-spin" />}
           {pending ? "Reading your notes…" : "Ask"}
         </Button>
       </form>
@@ -70,39 +71,33 @@ export function AskForm() {
 
 function Answer({ reply }: { reply: AskReply }) {
   return (
-    <article className="study-panel flex flex-col gap-4">
-      <h2 className="font-display text-xl font-bold wrap-break-word">{reply.question}</h2>
-      {reply.answer === null ? (
-        <p className="text-muted-foreground leading-relaxed">
-          Your notes don’t cover this. Try other words, or add it to a note.
-        </p>
-      ) : (
-        <>
-          <p className="leading-relaxed wrap-break-word">{reply.answer}</p>
-          <ul aria-label="From your notes" className="flex flex-col gap-3">
-            {reply.sources.map((source) => (
-              <li
-                key={`${source.href} ${source.quote}`}
-                className="border-notes rounded-r-lg border-l-4 py-1 pl-3 text-sm"
-              >
-                <blockquote className="italic wrap-break-word">“{source.quote}”</blockquote>
-                <Link
-                  href={source.href}
-                  className="text-muted-foreground hover:text-foreground mt-1 inline-flex items-center gap-1 text-xs underline-offset-2 hover:underline"
-                >
-                  <BookOpen aria-hidden className="size-3 shrink-0" />
-                  {source.title}
-                  {source.page !== null && `, page ${source.page}`}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted-foreground flex items-center gap-1.5 border-t pt-2 text-xs">
-            <Sparkles aria-hidden className="size-3 shrink-0" />
-            Written by AI from your notes only. Each quote is checked against your notes.
+    <Panel>
+      <PanelHead title={<span className="wrap-break-word">{reply.question}</span>} />
+      <PanelBody className="flex flex-col gap-4 p-4 text-[0.9375rem] leading-relaxed sm:p-5">
+        {reply.answer === null ? (
+          <p className="text-muted-foreground">
+            Your notes don’t cover this. Try other words, or add it to a note.
           </p>
-        </>
+        ) : (
+          <>
+            <p className="wrap-break-word">{reply.answer}</p>
+            <ul aria-label="From your notes" className="flex flex-col gap-3 text-sm">
+              {reply.sources.map((source) => (
+                <li key={`${source.href} ${source.quote}`}>
+                  <Quote title={source.title} page={source.page} href={source.href}>
+                    “{source.quote}”
+                  </Quote>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </PanelBody>
+      {reply.answer !== null && (
+        <PanelFoot>
+          Written by AI from your notes only. Each quote is checked against your notes.
+        </PanelFoot>
       )}
-    </article>
+    </Panel>
   );
 }

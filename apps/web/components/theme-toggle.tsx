@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { Moon, Sun } from "lucide-react";
 import { useEffect } from "react";
+import { buttonVariants } from "./ui/button";
 
 export function ThemeToggle() {
   useEffect(() => {
@@ -27,10 +28,10 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="hover:bg-secondary text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+      className={buttonVariants({ variant: "ghost", size: "icon" })}
     >
-      <Moon aria-hidden className="size-4 dark:hidden" />
-      <Sun aria-hidden className="hidden size-4 dark:block" />
+      <Moon aria-hidden className="dark:hidden" />
+      <Sun aria-hidden className="hidden dark:block" />
       <span className="sr-only dark:hidden">Switch to dark mode</span>
       <span className="sr-only hidden dark:block">Switch to light mode</span>
     </button>

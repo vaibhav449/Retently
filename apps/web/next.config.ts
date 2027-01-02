@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   // Only for `next dev`. With this cache (Next 16.4.2) a signed-in page reloads itself about twice a
   // second after the dev server is restarted. Try removing this after a Next upgrade.
   experimental: { turbopackFileSystemCacheForDev: false },
+  // The account menu is at the bottom left, where Next would put its badge.
+  devIndicators: { position: "bottom-right" },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

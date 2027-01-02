@@ -1,10 +1,10 @@
-import { AppHeader } from "@/components/app-header";
 import type { ReactNode } from "react";
+import { FocusBar } from "@/components/app-shell";
 
-export default function SectionLayout({ children }: { children: ReactNode }) {
+export default function ReviewLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <AppHeader focus />
+      <FocusBar />
       {children}
     </>
   );

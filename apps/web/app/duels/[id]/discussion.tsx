@@ -1,18 +1,15 @@
 "use client";
 
 import { type Duel, DUEL_SUBJECT_MAX } from "@repo/contracts";
-import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { Panel, PanelBody, PanelHead } from "@/components/panel";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { failureText } from "@/lib/duel-client";
-import { hue } from "@/lib/sections";
-import { cn } from "@/lib/utils";
 import { LocalTime } from "../local-time";
-import { FIELD } from "../note-select";
-import { DUEL_BUTTON, DUEL_HUE, Problem } from "../parts";
+import { Problem } from "../parts";
 import { plural } from "../text";
 import { type Act, ActionButton } from "./action";
 
@@ -23,7 +20,7 @@ export function Discussion({ duel, act }: { duel: Duel; act: Act }) {
   const about = duel.results?.find((question) => question.id === discussion?.question_id);
   const subject = discussion && (
     <p className="text-sm">
-      <strong className="break-words">“{discussion.subject}”</strong>
+      <strong className="font-medium break-words">“{discussion.subject}”</strong>
       {about && <span className="text-muted-foreground"> · question {about.position}</span>}
     </p>
   );
@@ -31,20 +28,19 @@ export function Discussion({ duel, act }: { duel: Duel; act: Act }) {
   return (
     <>
       {discussion?.status === "accepted" && (
-        <Panel title={`Your discussion with ${name}`}>
+        <Topic title={`Your discussion with ${name}`}>
           {subject}
           <Link
             href={`/duels/${duel.id}/room`}
-            className={cn(buttonVariants({ size: "lg" }), DUEL_BUTTON, "self-start")}
+            className={buttonVariants({ className: "self-start" })}
           >
-            <MessageCircle aria-hidden />
             Open the room
             {discussion.unread > 0 && ` · ${plural(discussion.unread, "new message")}`}
           </Link>
-        </Panel>
+        </Topic>
       )}
       {discussion?.status === "invited" && !discussion.from_you && (
-        <Panel title={`${name} wants to discuss this duel`}>
+        <Topic title={`${name} wants to discuss this duel`}>
           {subject}
           <p className="text-muted-foreground text-sm">
             Accepting opens a room for the two of you, next to these ten questions. Open until{" "}
@@ -62,15 +58,15 @@ export function Discussion({ duel, act }: { duel: Duel; act: Act }) {
               onClick={() => act("discussion/answer", { accept: false })}
             />
           </div>
-        </Panel>
+        </Topic>
       )}
       {discussion?.status === "invited" && discussion.from_you && (
-        <Panel title={`You invited ${name} to discuss`}>
+        <Topic title={`You invited ${name} to discuss`}>
           {subject}
           <p className="text-muted-foreground text-sm">
             They can answer until <LocalTime iso={discussion.respond_by} />.
           </p>
-        </Panel>
+        </Topic>
       )}
       {(discussion?.status === "declined" || discussion?.status === "expired") &&
         discussion.from_you && (
@@ -85,17 +81,12 @@ export function Discussion({ duel, act }: { duel: Duel; act: Act }) {
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Topic({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="study-panel flex flex-col gap-3">
-      <h2 className="font-display flex items-center gap-3 text-xl font-bold">
-        <span className="study-icon shrink-0" style={hue(DUEL_HUE)}>
-          <MessageCircle aria-hidden className="size-4.5" />
-        </span>
-        {title}
-      </h2>
-      {children}
-    </section>
+    <Panel>
+      <PanelHead title={title} />
+      <PanelBody className="flex flex-col gap-3 p-4">{children}</PanelBody>
+    </Panel>
   );
 }
 
@@ -120,7 +111,7 @@ function InviteForm({ duel, name, act }: { duel: Duel; name: string; act: Act })
   }
 
   return (
-    <Panel title={`Discuss it with ${name}`}>
+    <Topic title={`Discuss it with ${name}`}>
       <p className="text-muted-foreground text-sm">
         Say what you want to talk about. If they accept, you both get a room with these questions.
       </p>
@@ -141,11 +132,10 @@ function InviteForm({ duel, name, act }: { duel: Duel; name: string; act: Act })
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor={selectId}>Question (optional)</Label>
-            <select
+            <Select
               id={selectId}
               value={questionId}
               onChange={(event) => setQuestionId(event.target.value)}
-              className={`${FIELD} h-11`}
             >
               <option value="">The whole duel</option>
               {duel.results?.map((question) => (
@@ -153,14 +143,14 @@ function InviteForm({ duel, name, act }: { duel: Duel; name: string; act: Act })
                   {question.position}. {question.prompt}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
         {problem && <Problem>{problem}</Problem>}
-        <Button type="submit" className={`${DUEL_BUTTON} self-start`} disabled={sending}>
+        <Button type="submit" className="self-start" disabled={sending}>
           {sending ? "Sending…" : "Send the invitation"}
         </Button>
       </form>
-    </Panel>
+    </Topic>
   );
 }

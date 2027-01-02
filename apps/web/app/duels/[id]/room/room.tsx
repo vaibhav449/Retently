@@ -8,17 +8,17 @@ import {
   type DuelRoom,
   type RoomClosed,
 } from "@repo/contracts";
-import { ListChecks, SendHorizontal } from "lucide-react";
+import { SendHorizontal } from "lucide-react";
 import { type FormEvent, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { PageHeader } from "@/components/page";
+import { Panel, PanelBody, PanelHead } from "@/components/panel";
 import { Button } from "@/components/ui/button";
+import { Select, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { call, failureText } from "@/lib/duel-client";
 import { subscribe } from "@/lib/events";
 import { cn } from "@/lib/utils";
 import { LocalTime } from "../../local-time";
-import { FIELD } from "../../note-select";
-import { DUEL_BUTTON } from "../../parts";
 import { useDuelUpdates } from "../../use-duel-updates";
 import { ResultQuestion } from "../result";
 import { Safety } from "../safety";
@@ -115,54 +115,53 @@ export function Room({ initial }: { initial: DuelRoom }) {
 
   return (
     <>
-      <PageHeader section="duels" title={initial.subject} />
-      <p className="text-muted-foreground -mt-3 text-sm">
-        You and {initial.opponent} · {initial.topic}
-      </p>
-      <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section
-          className="study-panel flex min-w-0 flex-col gap-3"
-          aria-label={`Chat with ${initial.opponent}`}
-        >
-          <Messages
-            messages={messages}
-            outgoing={outgoing}
-            opponent={initial.opponent}
-            hasOlder={hasOlder}
-            onOlder={loadOlder}
-            onRetry={(message) => void send(message)}
-            onReport={setAbout}
-            readPath={`${path}/read`}
-          />
+      <PageHeader
+        title={initial.subject}
+        description={`You and ${initial.opponent} · ${initial.topic}`}
+      />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <Panel aria-label={`Chat with ${initial.opponent}`}>
+          <PanelBody>
+            <Messages
+              messages={messages}
+              outgoing={outgoing}
+              opponent={initial.opponent}
+              hasOlder={hasOlder}
+              onOlder={loadOlder}
+              onRetry={(message) => void send(message)}
+              onReport={setAbout}
+              readPath={`${path}/read`}
+            />
+          </PanelBody>
           {closed ? (
-            <p className="bg-muted/70 text-muted-foreground rounded-lg px-3 py-2 text-sm">
+            <p className="text-muted-foreground px-3 py-2.5 text-sm">
               {closedText(closed, blocked, initial.opponent)}
             </p>
           ) : (
             <Composer questions={initial.questions} onSend={(message) => void send(message)} />
           )}
-        </section>
+        </Panel>
 
-        <section className="flex min-w-0 flex-col gap-3" aria-labelledby="room-questions">
-          <h2
-            id="room-questions"
-            className="font-display flex items-center gap-2 text-xl font-bold"
-          >
-            <ListChecks aria-hidden className="text-duels size-5" />
-            The ten questions
-          </h2>
-          <ol className="flex flex-col gap-2">
-            {initial.questions.map((question) => (
-              <li key={question.id}>
-                <ResultQuestion
-                  question={question}
-                  opponent={initial.opponent}
-                  open={question.id === initial.question_id}
-                />
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Panel aria-labelledby="room-questions">
+          <PanelHead id="room-questions" title="The ten questions">
+            <span className="text-muted-foreground text-[0.8125rem]">
+              You, then {initial.opponent}
+            </span>
+          </PanelHead>
+          <PanelBody>
+            <ol className="divide-y">
+              {initial.questions.map((question) => (
+                <li key={question.id}>
+                  <ResultQuestion
+                    question={question}
+                    opponent={initial.opponent}
+                    open={question.id === initial.question_id}
+                  />
+                </li>
+              ))}
+            </ol>
+          </PanelBody>
+        </Panel>
       </div>
       {closed !== "gone" && (
         <Safety
@@ -262,7 +261,7 @@ function Messages({
       }}
       // The first messages sit at the bottom, next to the field, and not at the top of an empty box.
       // (`justify-end` would do that too, but then a long list can't be scrolled up.)
-      className="focus-visible:ring-ring/50 flex h-[clamp(16rem,52dvh,34rem)] flex-col gap-2 overflow-y-auto rounded-xl outline-none *:first:mt-auto focus-visible:ring-3"
+      className="flex h-[clamp(16rem,52dvh,34rem)] flex-col gap-3 overflow-y-auto rounded-lg p-4 *:first:mt-auto focus-visible:outline-offset-[-2px]"
     >
       {hasOlder && (
         <Button variant="ghost" size="sm" className="self-center" onClick={() => void older()}>
@@ -288,7 +287,7 @@ function Messages({
             <button
               type="button"
               onClick={() => onReport(message)}
-              className="hover:text-foreground focus-visible:text-foreground underline-offset-2 opacity-70 hover:underline focus-visible:opacity-100"
+              className="hover:text-foreground rounded-sm transition-colors"
             >
               Report
             </button>
@@ -313,7 +312,7 @@ function Messages({
               <button
                 type="button"
                 onClick={() => onRetry(message)}
-                className="text-foreground font-semibold underline underline-offset-2"
+                className="text-foreground rounded-sm font-medium underline underline-offset-2"
               >
                 Try again
               </button>
@@ -344,18 +343,19 @@ function Bubble({
     >
       <div
         className={cn(
-          "rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
-          mine ? "bg-duels/15 rounded-br-md" : "bg-muted rounded-bl-md",
+          "rounded-xl px-3.5 py-2 text-sm leading-relaxed",
+          mine ? "bg-foreground text-background rounded-ee-sm" : "bg-accent rounded-es-sm",
         )}
       >
         <span className="sr-only">{mine ? "You" : author}: </span>
         {question !== null && (
-          <span className="text-duels block text-xs font-semibold">Question {question}</span>
+          <span className="block text-[0.8125rem] opacity-70">Question {question}</span>
         )}
         {/* Plain text on purpose: nothing in a message becomes a link or markup. */}
         <span className="break-words whitespace-pre-wrap">{body}</span>
       </div>
-      <div className="text-muted-foreground flex flex-wrap items-center gap-2 px-1 text-[11px]">
+      {/* The time is filled in by the browser; its line is there before, or the end would move. */}
+      <div className="text-muted-foreground flex min-h-4 flex-wrap items-center gap-2 px-1 text-xs">
         {children}
       </div>
     </div>
@@ -391,12 +391,12 @@ function Composer({
   }
 
   return (
-    <form ref={form} onSubmit={submit} className="flex flex-col gap-2 border-t pt-3">
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-2 p-1.5">
       <div className="flex items-end gap-2">
         <Label htmlFor={bodyId} className="sr-only">
           Your message
         </Label>
-        <textarea
+        <Textarea
           id={bodyId}
           value={body}
           onChange={(event) => setBody(event.target.value)}
@@ -409,35 +409,31 @@ function Composer({
           placeholder="Write a message"
           maxLength={CHAT_MESSAGE_MAX}
           rows={2}
-          className={`${FIELD} flex-1 resize-none`}
+          className="flex-1 resize-none"
         />
-        <Button
-          type="submit"
-          size="icon"
-          aria-label="Send"
-          className={`${DUEL_BUTTON} size-11`}
-          disabled={!body.trim()}
-        >
+        <Button type="submit" size="icon-lg" aria-label="Send" disabled={!body.trim()}>
           <SendHorizontal aria-hidden />
         </Button>
       </div>
-      <div className="flex items-center gap-2 text-sm">
-        <Label htmlFor={questionField} className="text-muted-foreground shrink-0">
+      <div className="flex items-center gap-2 ps-1 text-sm">
+        <Label htmlFor={questionField} className="text-muted-foreground shrink-0 font-normal">
           About
         </Label>
-        <select
-          id={questionField}
-          value={questionId}
-          onChange={(event) => setQuestionId(event.target.value)}
-          className={`${FIELD} h-9 max-w-xs py-1`}
-        >
-          <option value="">the duel</option>
-          {questions.map((question) => (
-            <option key={question.id} value={question.id}>
-              question {question.position}: {question.prompt}
-            </option>
-          ))}
-        </select>
+        <div className="w-full max-w-xs">
+          <Select
+            id={questionField}
+            value={questionId}
+            onChange={(event) => setQuestionId(event.target.value)}
+            className="h-8"
+          >
+            <option value="">the duel</option>
+            {questions.map((question) => (
+              <option key={question.id} value={question.id}>
+                question {question.position}: {question.prompt}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
     </form>
   );

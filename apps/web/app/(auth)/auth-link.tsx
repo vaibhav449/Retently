@@ -30,7 +30,10 @@ function NextLink(props: AuthLinkProps) {
 
 function PlainLink({ page, next, children }: AuthLinkProps & { next: string | null }) {
   return (
-    <Link href={authPath(page, next)} className="text-primary font-semibold hover:underline">
+    <Link
+      href={authPath(page, next)}
+      className="text-foreground decoration-foreground/35 hover:decoration-foreground rounded-sm font-medium underline underline-offset-4 transition-colors"
+    >
       {children}
     </Link>
   );
